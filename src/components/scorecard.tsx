@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,31 +13,74 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown } from 'lucide-react';
+import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown, RotateCcw } from 'lucide-react';
 import type { Deal } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const MetricCard = ({
   icon: Icon,
   title,
   value,
   description,
+  children,
 }: {
   icon: React.ElementType;
   title: string;
   value: React.ReactNode;
   description?: string;
-}) => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-sm font-medium">{title}</CardTitle>
-      <Icon className="h-4 w-4 text-muted-foreground" />
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold">{value}</div>
-      {description && <p className="text-xs text-muted-foreground">{description}</p>}
-    </CardContent>
-  </Card>
-);
+  children?: React.ReactNode;
+}) => {
+    const [isFlipped, setIsFlipped] = useState(false);
+
+    const cardVariants = {
+        front: { rotateY: 0 },
+        back: { rotateY: 180 },
+    };
+
+    return (
+        <div className="perspective-1000 w-full h-40">
+            <motion.div
+                className="relative w-full h-full"
+                style={{ transformStyle: 'preserve-3d' }}
+                initial={false}
+                animate={isFlipped ? 'back' : 'front'}
+                variants={cardVariants}
+                transition={{ duration: 0.5 }}
+            >
+                {/* Front */}
+                <div className="absolute w-full h-full" style={{ backfaceVisibility: 'hidden' }}>
+                    <Card className="w-full h-full flex flex-col">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent className="flex-grow flex flex-col justify-center">
+                        <div className="text-2xl font-bold">{value}</div>
+                        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                        </CardContent>
+                        <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(true)}>
+                            <RotateCcw className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                    </Card>
+                </div>
+                {/* Back */}
+                <div className="absolute w-full h-full" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                    <Card className="w-full h-full flex flex-col">
+                        <CardHeader>
+                            <CardTitle className="text-sm font-medium">Description</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex items-center justify-center">
+                            <p className="text-sm text-muted-foreground">Description coming soon...</p>
+                        </CardContent>
+                        <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(false)}>
+                            <RotateCcw className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                    </Card>
+                </div>
+            </motion.div>
+        </div>
+    )
+};
 
 interface ScorecardProps {
     deals: (Deal & { velocity?: number })[];
@@ -97,11 +141,12 @@ export function Scorecard({ deals }: ScorecardProps) {
         const velocityRank = rankedByVelocity.findIndex(b => b.name === broker) + 1;
         const pipelineRank = rankedByPipeline.findIndex(b => b.name === broker) + 1;
         // Lower rank is better. We weigh closing ratio and velocity higher.
-        const totalScore = (ratioRank * 0.4) + (velocityRank * 0.4) + (pipelineRank * 0.2);
-        return { name: broker, score: totalScore };
-    }).sort((a, b) => a.score - b.score);
+        // We calculate a score out of 100, where a lower raw score is better.
+        const rawScore = (ratioRank * 0.4) + (velocityRank * 0.4) + (pipelineRank * 0.2);
+        return { name: broker, score: Math.round(100 - rawScore * (100 / brokers.length)) };
+    }).sort((a, b) => b.score - a.score); // sort from highest score to lowest
 
-    const topPerformer = scores[0]?.name || 'N/A';
+    const topPerformers = scores.slice(0, 3);
     const laziestBroker = scores[scores.length - 1]?.name || 'N/A';
     
     const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
@@ -112,7 +157,7 @@ export function Scorecard({ deals }: ScorecardProps) {
         .reduce((max, deal) => deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max, { Est_Commission_ZAR: 0 } as Deal);
 
     return {
-        topPerformer,
+        topPerformers,
         laziestBroker,
         mostActive: {
             name: mostActive ? mostActive.name : 'N/A',
@@ -130,6 +175,8 @@ export function Scorecard({ deals }: ScorecardProps) {
     
   }, [deals]);
 
+  const starColors = ["text-yellow-400", "text-gray-400", "text-yellow-600"];
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -138,20 +185,23 @@ export function Scorecard({ deals }: ScorecardProps) {
           <span className="sr-only">Scorecard</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Broker Scorecard</DialogTitle>
           <DialogDescription>
-            AI-powered insights into broker performance.
+            AI-powered insights into broker performance, updated currently.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <MetricCard
-                icon={Star}
-                title="Top Performer"
-                value={scorecardData?.topPerformer || '...'}
-                description="Based on Sales Velocity Score"
-            />
+        <div className="py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {scorecardData?.topPerformers.map((performer, index) => (
+                 <MetricCard
+                    key={performer.name}
+                    icon={() => <Star className={cn("h-4 w-4", starColors[index])} />}
+                    title={`#${index + 1} Top Performer`}
+                    value={performer.name}
+                    description={`Sales Velocity Score: ${performer.score}`}
+                />
+            ))}
             <MetricCard
                 icon={Frown}
                 title="Laziest Broker"
