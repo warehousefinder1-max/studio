@@ -230,18 +230,33 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                 title="Most Active"
                 value={scorecardData?.mostActive.name || '...'}
                 description={`${scorecardData?.mostActive.count || 0} active deals`}
+                backContent={
+                    <p className="text-muted-foreground text-sm">
+                        This broker has the highest number of deals currently in their active pipeline, indicating a high level of ongoing activity.
+                    </p>
+                }
             />
             <MetricCard
                 icon={TrendingUp}
                 title="Highest Closing Ratio"
                 value={scorecardData?.highestClosingRatio.name || '...'}
                 description={`${scorecardData?.highestClosingRatio.ratio || 0}% ratio`}
+                backContent={
+                    <p className="text-muted-foreground text-sm">
+                        This broker is the most effective at converting pipeline value into concluded deals, based on the ratio of concluded commission to total commission (concluded + pipeline).
+                    </p>
+                }
             />
             <MetricCard
                 icon={Award}
                 title="Largest Deal in Pipeline"
                 value={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData?.largestDeal.value || 0)}`}
                 description={`Held by ${scorecardData?.largestDeal.broker || 'N/A'}`}
+                backContent={
+                    <p className="text-muted-foreground text-sm">
+                        This represents the single largest deal by estimated commission currently in the pipeline across all brokers.
+                    </p>
+                }
             />
         </div>
         <DialogFooter>
