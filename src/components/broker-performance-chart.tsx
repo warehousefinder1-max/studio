@@ -55,7 +55,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         totalConcluded += deal.Est_Commission_ZAR;
       }
 
-      if (deal.Status.includes('Lost')) {
+      if (deal.Status.includes('Lost') || deal.Status === 'On hold') {
         const lostCount = lostDealsMap.get(deal.Broker_Name) || 0;
         lostDealsMap.set(deal.Broker_Name, lostCount + 1);
         totalLost += 1;
@@ -179,7 +179,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
                            return (
                              <div className="p-2 bg-background border rounded-lg shadow-sm">
                                <p className="font-bold">{`${payload[0].payload.name}`}</p>
-                               <p className="text-destructive">{`Lost Deals: ${payload[0].value}`}</p>
+                               <p className="text-destructive">{`Count: ${payload[0].value}`}</p>
                              </div>
                            );
                          }
@@ -215,8 +215,8 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             concludedDealsData
         )}
         {renderCountBarChart(
-            "Lost Deals per Broker",
-            `Total Lost Deals: ${totalLostDeals}`,
+            "Lost & On Hold Deals per Broker",
+            `Total Lost & On Hold Deals: ${totalLostDeals}`,
             lostDealsData
         )}
     </div>
