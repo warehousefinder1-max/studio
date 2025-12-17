@@ -17,7 +17,7 @@ import {
 import { BrokerPerformanceChart } from './broker-performance-chart';
 import { ScatterChart } from './scatter-chart';
 import { ConcludedScatterChart } from './concluded-scatter-chart';
-import { differenceInDays } from 'date-fns';
+import { differenceInDays, subYears } from 'date-fns';
 import { AddDeal } from './add-deal';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
@@ -127,6 +127,21 @@ export function Dashboard() {
     });
   }, [deals]);
 
+  const companyAverageVelocity = useMemo(() => {
+    const oneYearAgo = subYears(new Date(), 1);
+    const activeDeals = dealsWithVelocity.filter(deal => 
+        deal.Stage !== 'Deal Concluded' &&
+        deal.Status !== 'Invoiced' &&
+        deal.Status !== 'Awaiting payment of deposit & rent'
+    );
+    const recentDeals = activeDeals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
+
+    if (recentDeals.length === 0) return undefined;
+
+    const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
+    return totalRecentVelocity / recentDeals.length;
+  }, [dealsWithVelocity]);
+
   const filteredDeals = useMemo(() => {
     if (selectedBroker === 'All Brokers') {
       return dealsWithVelocity;
@@ -150,6 +165,7 @@ export function Dashboard() {
                 key={deal.Deal_ID}
                 deal={deal}
                 onUpdate={handleUpdateDeal}
+                averageVelocity={companyAverageVelocity}
               />
             ))}
           </div>

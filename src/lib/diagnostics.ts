@@ -1,10 +1,19 @@
 import { differenceInDays } from 'date-fns';
 import type { Deal, DealHealth } from './types';
 
-export function calculateHealth(deal: Deal): DealHealth {
+export function calculateHealth(deal: Deal, averageVelocity?: number): DealHealth {
   const today = new Date();
   const daysOnMarket = differenceInDays(today, new Date(deal.Date_Created));
   
+  // New Rule: Sourdough
+  if (averageVelocity && daysOnMarket > averageVelocity && deal.Stage !== 'Deal Concluded') {
+    return {
+      color: 'yellow',
+      diagnosis: 'Sourdough',
+      prescription: 'This deal is aging. Needs a push.',
+    };
+  }
+
   // Rule 4: Grey Flag (Ghost)
   if (deal.ClosedDate && differenceInDays(today, new Date(deal.ClosedDate)) > 14) {
     return {

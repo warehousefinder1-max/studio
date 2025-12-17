@@ -28,11 +28,12 @@ import { useToast } from '@/hooks/use-toast';
 interface DealCardProps {
   deal: Deal;
   onUpdate: (dealId: string, updatedFields: Partial<Deal>) => void;
+  averageVelocity?: number;
 }
 
-export function DealCard({ deal, onUpdate }: DealCardProps) {
+export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
-  const health = calculateHealth(deal);
+  const health = calculateHealth(deal, averageVelocity);
   const { toast } = useToast();
 
   const [contactName, setContactName] = useState(deal.contactName || '');
