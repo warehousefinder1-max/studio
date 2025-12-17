@@ -102,8 +102,8 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
       return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, brokerColors: {}, chartConfig: {} };
     }
 
-    const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
-    const yValues = aggregatedData.map(d => d.avgCommission).filter(v => v > 0);
+    const xValues = aggregatedData.map(d => d.avgVelocity);
+    const yValues = aggregatedData.map(d => d.avgCommission);
 
     const xMax = xValues.length > 0 ? Math.max(...xValues) : 100;
     const yMax = yValues.length > 0 ? Math.max(...yValues) : 100000;
