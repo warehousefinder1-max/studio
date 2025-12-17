@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { BrokerPerformanceChart } from './broker-performance-chart';
 import { ScatterChart } from './scatter-chart';
+import { ConcludedScatterChart } from './concluded-scatter-chart';
 import { differenceInDays } from 'date-fns';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
@@ -97,10 +98,18 @@ export function Dashboard() {
 
   const dealsWithVelocity = useMemo(() => {
     const today = new Date();
-    return deals.map(deal => ({
-        ...deal,
-        velocity: differenceInDays(today, new Date(deal.Date_Created))
-    }));
+    return deals.map(deal => {
+        const dateCreated = new Date(deal.Date_Created);
+        const dateClosed = deal.ClosedDate ? new Date(deal.ClosedDate) : today;
+        const velocity = deal.Stage === 'Deal Concluded' && deal.ClosedDate 
+            ? differenceInDays(dateClosed, dateCreated)
+            : differenceInDays(today, dateCreated);
+        
+        return {
+            ...deal,
+            velocity,
+        };
+    });
   }, [deals]);
 
   const filteredDeals = useMemo(() => {
@@ -134,7 +143,12 @@ export function Dashboard() {
       case 'graph':
         return <BrokerPerformanceChart deals={deals} />;
       case 'scatter':
-        return <ScatterChart deals={dealsWithVelocity} />;
+        return (
+          <div className="space-y-8">
+            <ScatterChart deals={dealsWithVelocity} />
+            <ConcludedScatterChart deals={dealsWithVelocity} />
+          </div>
+        );
       default:
         return null;
     }

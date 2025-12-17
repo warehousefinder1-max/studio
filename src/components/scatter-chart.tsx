@@ -36,7 +36,7 @@ interface CustomTooltipProps {
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
-      if (typeof data !== 'object' || data === null) return null;
+      if (typeof data !== 'object' || data === null || !data.brokerName) return null;
       return (
         <div className="p-2 bg-background border rounded-lg shadow-sm">
           <p className="font-bold text-base">{data.brokerName}</p>
@@ -51,10 +51,6 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 
 export function ScatterChart({ deals }: ScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage } = useMemo(() => {
-    if (deals.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000 };
-    }
-    
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
 
     deals.forEach(deal => {
@@ -69,21 +65,21 @@ export function ScatterChart({ deals }: ScatterChartProps) {
 
     const aggregatedData = Array.from(brokerData.entries()).map(([brokerName, totals]) => ({
       brokerName,
-      avgCommission: totals.totalCommission / totals.dealCount,
-      avgVelocity: totals.totalVelocity / totals.dealCount,
+      avgCommission: totals.dealCount > 0 ? totals.totalCommission / totals.dealCount : 0,
+      avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
     }));
     
     if (aggregatedData.length === 0) {
       return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000 };
     }
 
-    const xValues = aggregatedData.map(d => d.avgVelocity);
-    const yValues = aggregatedData.map(d => d.avgCommission);
+    const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
+    const yValues = aggregatedData.map(d => d.avgCommission).filter(v => v > 0);
     
-    const xMax = Math.max(...xValues);
-    const yMax = Math.max(...yValues);
-    const xMin = Math.min(...xValues);
-    const yMin = Math.min(...yValues);
+    const xMax = xValues.length > 0 ? Math.max(...xValues) : 100;
+    const yMax = yValues.length > 0 ? Math.max(...yValues) : 100000;
+    const xMin = xValues.length > 0 ? Math.min(...xValues) : 0;
+    const yMin = yValues.length > 0 ? Math.min(...yValues) : 0;
 
     const xMid = (xMin + xMax) / 2;
     const yMid = (yMin + yMax) / 2;
@@ -125,7 +121,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   return (
     <Card className="w-full h-full">
       <CardHeader>
-        <CardTitle>Broker Performance Quadrants</CardTitle>
+        <CardTitle>Broker Performance Quadrants (All Deals)</CardTitle>
         <CardDescription>
           Visualizing broker performance by average commission and sales velocity. Averages based on last 12 months.
         </CardDescription>
