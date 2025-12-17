@@ -29,13 +29,18 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     let totalConcluded = 0;
 
     deals.forEach(deal => {
-      const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
-      pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
-      totalPipeline += deal.Est_Commission_ZAR;
-      
-      // Ensure all brokers are in the concluded map, even with 0 value initially
+      // Ensure all brokers are in both maps, even with 0 value initially
+      if (!pipelineMap.has(deal.Broker_Name)) {
+        pipelineMap.set(deal.Broker_Name, 0);
+      }
       if (!concludedMap.has(deal.Broker_Name)) {
         concludedMap.set(deal.Broker_Name, 0);
+      }
+
+      if (deal.Stage !== 'Deal Concluded') {
+        const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
+        pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
+        totalPipeline += deal.Est_Commission_ZAR;
       }
 
       if (deal.Stage === 'Deal Concluded') {
