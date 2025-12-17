@@ -85,7 +85,7 @@ export const exportToCsv = (deals: Deal[]) => {
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
-  link.setAttribute('download', `deal-insights-report-${new Date().toISOString().split('T')[0]}.csv`);
+  link.setAttribute('download', `mintx-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

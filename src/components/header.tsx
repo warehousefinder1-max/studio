@@ -20,7 +20,7 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
           <div className="flex items-center gap-2">
             <Bot className="h-7 w-7 text-primary" />
             <h1 className="text-xl font-bold font-headline text-foreground">
-              Deal Insights
+              MintX.ai
             </h1>
           </div>
           <div className="flex items-center gap-2">
