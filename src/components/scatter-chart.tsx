@@ -54,7 +54,11 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage, chartConfig } = useMemo(() => {
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
 
-    const activeDeals = deals.filter(deal => deal.Stage !== 'Deal Concluded');
+    const activeDeals = deals.filter(deal => 
+        deal.Stage !== 'Deal Concluded' &&
+        deal.Status !== 'Invoiced' &&
+        deal.Status !== 'Awaiting payment of deposit & rent'
+    );
     const allBrokers = Array.from(new Set(deals.map(d => d.Broker_Name)));
 
     allBrokers.forEach(broker => {
