@@ -11,28 +11,31 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown } from 'lucide-react';
-import { Separator } from './ui/separator';
 import type { Deal } from '@/lib/types';
 
-const ScorecardRow = ({
+const MetricCard = ({
   icon: Icon,
   title,
-  children,
+  value,
+  description,
 }: {
   icon: React.ElementType;
   title: string;
-  children: React.ReactNode;
+  value: React.ReactNode;
+  description?: string;
 }) => (
-  <div className="grid grid-cols-[auto_1fr] items-start gap-4">
-    <div className="bg-muted rounded-full p-2">
-      <Icon className="h-5 w-5 text-muted-foreground" />
-    </div>
-    <div>
-      <p className="font-semibold text-foreground">{title}</p>
-      <div className="text-sm text-muted-foreground mt-1">{children}</div>
-    </div>
-  </div>
+  <Card>
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardTitle className="text-sm font-medium">{title}</CardTitle>
+      <Icon className="h-4 w-4 text-muted-foreground" />
+    </CardHeader>
+    <CardContent>
+      <div className="text-2xl font-bold">{value}</div>
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
+    </CardContent>
+  </Card>
 );
 
 interface ScorecardProps {
@@ -111,9 +114,18 @@ export function Scorecard({ deals }: ScorecardProps) {
     return {
         topPerformer,
         laziestBroker,
-        mostActive: mostActive ? `${mostActive.name} (${mostActive.activeCount} active deals)` : 'N/A',
-        highestClosingRatio: highestClosingRatio ? `${highestClosingRatio.name} (${Math.round(highestClosingRatio.closingRatio)}%)` : 'N/A',
-        largestDeal: largestDeal.Deal_ID ? `${largestDeal.Broker_Name} (R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(largestDeal.Est_Commission_ZAR)})` : 'N/A',
+        mostActive: {
+            name: mostActive ? mostActive.name : 'N/A',
+            count: mostActive ? mostActive.activeCount : 0,
+        },
+        highestClosingRatio: {
+            name: highestClosingRatio ? highestClosingRatio.name : 'N/A',
+            ratio: highestClosingRatio ? Math.round(highestClosingRatio.closingRatio) : 0,
+        },
+        largestDeal: {
+            broker: largestDeal.Deal_ID ? largestDeal.Broker_Name : 'N/A',
+            value: largestDeal.Est_Commission_ZAR || 0,
+        }
     };
     
   }, [deals]);
@@ -126,38 +138,44 @@ export function Scorecard({ deals }: ScorecardProps) {
           <span className="sr-only">Scorecard</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Broker Scorecard</DialogTitle>
           <DialogDescription>
             AI-powered insights into broker performance.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-4 space-y-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium text-foreground">Performance Metrics</h3>
-            <div className="space-y-4 rounded-lg border p-4">
-              <ScorecardRow icon={Star} title="Top Performer (Sales Velocity Score)">
-                <p>{scorecardData?.topPerformer || '...'}</p>
-              </ScorecardRow>
-              <Separator />
-               <ScorecardRow icon={Frown} title="Laziest Broker">
-                <p>{scorecardData?.laziestBroker || '...'}</p>
-              </ScorecardRow>
-              <Separator />
-              <ScorecardRow icon={Zap} title="Most Active Broker">
-                <p>{scorecardData?.mostActive || '...'}</p>
-              </ScorecardRow>
-               <Separator />
-              <ScorecardRow icon={TrendingUp} title="Highest Closing Ratio">
-                 <p>{scorecardData?.highestClosingRatio || '...'}</p>
-              </ScorecardRow>
-               <Separator />
-               <ScorecardRow icon={Award} title="Largest Deal in Pipeline">
-                 <p>{scorecardData?.largestDeal || '...'}</p>
-              </ScorecardRow>
-            </div>
-          </div>
+        <div className="py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <MetricCard
+                icon={Star}
+                title="Top Performer"
+                value={scorecardData?.topPerformer || '...'}
+                description="Based on Sales Velocity Score"
+            />
+            <MetricCard
+                icon={Frown}
+                title="Laziest Broker"
+                value={scorecardData?.laziestBroker || '...'}
+                description="Lowest overall performance"
+            />
+            <MetricCard
+                icon={Zap}
+                title="Most Active"
+                value={scorecardData?.mostActive.name || '...'}
+                description={`${scorecardData?.mostActive.count || 0} active deals`}
+            />
+            <MetricCard
+                icon={TrendingUp}
+                title="Highest Closing Ratio"
+                value={scorecardData?.highestClosingRatio.name || '...'}
+                description={`${scorecardData?.highestClosingRatio.ratio || 0}% ratio`}
+            />
+            <MetricCard
+                icon={Award}
+                title="Largest Deal in Pipeline"
+                value={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData?.largestDeal.value || 0)}`}
+                description={`Held by ${scorecardData?.largestDeal.broker || 'N/A'}`}
+            />
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
