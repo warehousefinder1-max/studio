@@ -124,7 +124,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
     
     const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : xMid;
-    const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : yMid;
+    const yAverage = recentDeals.length > 0 ? totalRecentCommission / activeDeals.length : yMid;
 
     return {
       data: aggregatedData.filter(d => d.totalCommission > 0 || d.avgVelocity > 0),
@@ -159,10 +159,10 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <CartesianGrid strokeDasharray="3 3" />
             
             {/* Quadrant Backgrounds and Labels */}
-            <ReferenceArea x1={xAverage} x2={xDomain[1]} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-green))" fillOpacity={0.05} />
-            <ReferenceArea x1={0} x2={xAverage} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-yellow))" fillOpacity={0.05} />
-            <ReferenceArea x1={xAverage} x2={xDomain[1]} y1={0} y2={yAverage} fill="hsl(var(--status-orange))" fillOpacity={0.05} />
-            <ReferenceArea x1={0} x2={xAverage} y1={0} y2={yAverage} fill="hsl(var(--status-red))" fillOpacity={0.05} />
+            <ReferenceArea x1={xAverage * 1.5} x2={xDomain[1]} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-green))" fillOpacity={0.05} />
+            <ReferenceArea x1={0} x2={xAverage * 1.5} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-yellow))" fillOpacity={0.05} />
+            <ReferenceArea x1={xAverage * 1.5} x2={xDomain[1]} y1={0} y2={yAverage} fill="hsl(var(--status-orange))" fillOpacity={0.05} />
+            <ReferenceArea x1={0} x2={xAverage * 1.5} y1={0} y2={yAverage} fill="hsl(var(--status-red))" fillOpacity={0.05} />
 
             <XAxis
               dataKey="avgVelocity"
@@ -186,26 +186,26 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<CustomTooltip />} />
             
             {/* Average Lines */}
-            <ReferenceLine y={yAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
+            <ReferenceLine y={yAverage} stroke="hsl(var(--status-red))" strokeWidth={2}>
               <Label 
                 value={`Avg Comm: R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(yAverage)}`}
                 position="insideTopLeft" 
-                fill="hsl(var(--foreground))" 
+                fill="hsl(var(--status-red))" 
                 fontSize={12} 
                 offset={5} 
               />
             </ReferenceLine>
-            <ReferenceLine x={xAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
-               <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
+            <ReferenceLine x={xAverage * 1.5} stroke="hsl(var(--status-red))" strokeWidth={2}>
+               <Label value={`Avg. Velocity +50%: ${Math.round(xAverage * 1.5)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--status-red))" fontSize={12} offset={10} />
             </ReferenceLine>
 
-            <Scatter name="Brokers" data={data} fill="fill"/>
+            <Scatter data={data} fill="fill"/>
 
             {/* Quadrant Labels */}
-            <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
-            <Label value="Stars" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage + (xDomain[1] - xAverage)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Stars</text>} />
-            <Label value="Dead Weight" position="insideBottomLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage / 2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Dead Weight</text>} />
-            <Label value="Traffic Drivers" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage + (xDomain[1] - xAverage)/2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Traffic Drivers</text>} />
+            <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
+            <Label value="Stars" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Stars</text>} />
+            <Label value="Dead Weight" position="insideBottomLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Dead Weight</text>} />
+            <Label value="Traffic Drivers" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Traffic Drivers</text>} />
 
           </RechartsScatterChart>
         </ChartContainer>
