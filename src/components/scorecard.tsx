@@ -209,7 +209,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     description={`R ${new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(performer.score)} / day`}
                     backContent={
                         <p className="text-muted-foreground text-sm">
-                            This score reflects the Rand value generated per day, based on concluded deals. It's a direct measure of their earning efficiency.
+                            This score reflects the Rand value generated per day. It's a direct measure of earning efficiency, calculated across all concluded deals in the dataset.
                         </p>
                     }
                 />
