@@ -124,13 +124,13 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : yMid;
 
     return {
-      data: aggregatedData,
-      xDomain: [0, Math.ceil(xMax * 1.1)],
-      yDomain: [0, Math.ceil(yMax * 1.1)],
-      xMid,
-      yMid,
-      xAverage,
-      yAverage,
+      data: aggregatedData.filter(d => d.avgCommission > 0 || d.avgVelocity > 0),
+      xDomain: [0, Math.ceil(xMax * 1.1) || 100],
+      yDomain: [0, Math.ceil(yMax * 1.1) || 100000],
+      xMid: xMid || 50,
+      yMid: yMid || 50000,
+      xAverage: xAverage || 50,
+      yAverage: yAverage || 50000,
       chartConfig
     };
   }, [deals]);
@@ -156,10 +156,10 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <CartesianGrid strokeDasharray="3 3" />
             
             {/* Quadrant Backgrounds and Labels */}
-            <ReferenceArea x1={xMid} x2={xDomain[1]} y1={yMid} y2={yDomain[1]} fill="hsl(var(--status-green))" fillOpacity={0.05} />
-            <ReferenceArea x1={0} x2={xMid} y1={yMid} y2={yDomain[1]} fill="hsl(var(--status-yellow))" fillOpacity={0.05} />
-            <ReferenceArea x1={xMid} x2={xDomain[1]} y1={0} y2={yMid} fill="hsl(var(--status-orange))" fillOpacity={0.05} />
-            <ReferenceArea x1={0} x2={xMid} y1={0} y2={yMid} fill="hsl(var(--status-red))" fillOpacity={0.05} />
+            <ReferenceArea x1={xAverage} x2={xDomain[1]} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-green))" fillOpacity={0.05} />
+            <ReferenceArea x1={0} x2={xAverage} y1={yAverage} y2={yDomain[1]} fill="hsl(var(--status-yellow))" fillOpacity={0.05} />
+            <ReferenceArea x1={xAverage} x2={xDomain[1]} y1={0} y2={yAverage} fill="hsl(var(--status-orange))" fillOpacity={0.05} />
+            <ReferenceArea x1={0} x2={xAverage} y1={0} y2={yAverage} fill="hsl(var(--status-red))" fillOpacity={0.05} />
 
             <XAxis
               dataKey="avgVelocity"
@@ -201,10 +201,10 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <Scatter name="Brokers" data={data} fill="fill"/>
 
             {/* Quadrant Labels */}
-            <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
-            <Label value="Stars" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Stars</text>} />
-            <Label value="Dead Weight" position="insideBottomLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Dead Weight</text>} />
-            <Label value="Traffic Drivers" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Traffic Drivers</text>} />
+            <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
+            <Label value="Stars" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage + (xDomain[1] - xAverage)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Stars</text>} />
+            <Label value="Dead Weight" position="insideBottomLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage / 2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Dead Weight</text>} />
+            <Label value="Traffic Drivers" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xAverage + (xDomain[1] - xAverage)/2} y={yAverage / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Traffic Drivers</text>} />
 
           </RechartsScatterChart>
         </ChartContainer>
