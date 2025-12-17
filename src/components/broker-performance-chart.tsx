@@ -100,11 +100,13 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
           
+    const closingRatioOrder = closingRatioData.map(d => d.name);
+    
     const dealCountAndValueData = Array.from(brokerSet).map(broker => ({
         name: broker,
         count: dealCountMap.get(broker) || 0,
         value: pipelineMap.get(broker) || 0,
-    })).sort((a, b) => b.count - a.count);
+    })).sort((a, b) => closingRatioOrder.indexOf(a.name) - closingRatioOrder.indexOf(b.name));
 
 
     const formatStatusData = (dataMap: Map<string, { lost: number; onHold: number }>) => Array.from(dataMap.entries())
@@ -406,15 +408,15 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             "Ratio of concluded deal value to total pipeline value (active + concluded).",
             closingRatioData
         )}
+        {renderDealCountAndValueChart(
+            "Broker Activity (Deal Count vs Value)",
+            `Total Active Deals: ${totalActiveDeals}. Sorted by Closing Ratio.`,
+            dealCountAndValueData
+        )}
         {renderStatusStackedBarChart(
             "Lost & On Hold Deals per Broker",
             `Total Lost: ${totalLostDeals} | Total On Hold: ${totalOnHoldDeals}`,
             lostAndOnHoldDealsData
-        )}
-        {renderDealCountAndValueChart(
-            "Broker Activity (Deal Count vs Value)",
-            `Total Active Deals: ${totalActiveDeals}. Sorted by Deal Count.`,
-            dealCountAndValueData
         )}
     </div>
   );
