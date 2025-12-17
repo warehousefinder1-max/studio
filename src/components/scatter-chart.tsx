@@ -41,7 +41,7 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
       return (
         <div className="p-2 bg-background border rounded-lg shadow-sm">
           <p className="font-bold text-base">{data.brokerName}</p>
-          <p className="text-primary mt-2">Avg. Commission: R {new Intl.NumberFormat('en-ZA').format(data.avgCommission)}</p>
+          <p className="text-primary mt-2">Total Commission: R {new Intl.NumberFormat('en-ZA').format(data.totalCommission)}</p>
           <p className="text-sm">Avg. Days on Market: {Math.round(data.avgVelocity)}</p>
         </div>
       );
@@ -98,7 +98,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
 
     const aggregatedData = Array.from(brokerData.entries()).map(([brokerName, totals]) => ({
       brokerName,
-      avgCommission: totals.dealCount > 0 ? totals.totalCommission / totals.dealCount : 0,
+      totalCommission: totals.totalCommission,
       avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
       fill: brokerColors[brokerName]
     }));
@@ -108,7 +108,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     }
 
     const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
-    const yValues = aggregatedData.map(d => d.avgCommission).filter(v => v > 0);
+    const yValues = aggregatedData.map(d => d.totalCommission).filter(v => v > 0);
     
     const xMax = xValues.length > 0 ? Math.max(...xValues) : 100;
     const yMax = yValues.length > 0 ? Math.max(...yValues) : 100000;
@@ -128,7 +128,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : yMid;
 
     return {
-      data: aggregatedData.filter(d => d.avgCommission > 0 || d.avgVelocity > 0),
+      data: aggregatedData.filter(d => d.totalCommission > 0 || d.avgVelocity > 0),
       xDomain: [0, Math.ceil(xMax * 1.1) || 100],
       yDomain: [0, Math.ceil(yMax * 1.1) || 100000],
       xMid: xMid || 50,
@@ -144,7 +144,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
       <CardHeader>
         <CardTitle>Broker Performance Quadrants (Active Pipeline)</CardTitle>
         <CardDescription>
-          Visualizing broker performance by average commission and sales velocity. Averages based on last 12 months of active deals.
+          Visualizing broker performance by total commission and sales velocity. Averages based on last 12 months of active deals.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -175,12 +175,12 @@ export function ScatterChart({ deals }: ScatterChartProps) {
               label={{ value: "Sales Velocity (Avg. Days on Market)", position: 'insideBottom', offset: -20 }}
             />
             <YAxis
-              dataKey="avgCommission"
+              dataKey="totalCommission"
               type="number"
-              name="Avg. Commission (ZAR)"
+              name="Total Commission (ZAR)"
               domain={yDomain}
               tickFormatter={(value) => `R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(value as number)}`}
-              label={{ value: 'Avg. Commission (Margin)', angle: -90, position: 'insideLeft', offset: -40 }}
+              label={{ value: 'Total Commission (Margin)', angle: -90, position: 'insideLeft', offset: -40 }}
             />
             <ZAxis dataKey="brokerName" name="Broker" />
 
