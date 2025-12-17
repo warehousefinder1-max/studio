@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Deal } from '@/lib/types';
 import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
