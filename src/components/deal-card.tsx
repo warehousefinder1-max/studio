@@ -11,7 +11,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { calculateHealth } from '@/lib/diagnostics';
 import type { Deal, DealNote, DealStage } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Building, CalendarIcon, Target, User, StickyNote } from 'lucide-react';
+import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign } from 'lucide-react';
 import { SuggestedOutreach } from './suggested-outreach';
 import {
   Select,
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Input } from './ui/input';
 
 interface DealCardProps {
   deal: Deal;
@@ -72,6 +73,14 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
 
   const handleSelectChange = (name: 'Stage' | 'Status') => (value: string) => {
     onUpdate(deal.Deal_ID, { [name]: value });
+  };
+  
+  const handleCommissionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const numberValue = parseFloat(value);
+    if (!isNaN(numberValue)) {
+      onUpdate(deal.Deal_ID, { Est_Commission_ZAR: numberValue });
+    }
   };
 
   return (
@@ -135,11 +144,20 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
             </Popover>
         </div>
         <div className="text-sm text-muted-foreground pt-2 border-t">
-           <p className="flex justify-between items-center">
-            <span className="font-medium flex items-center gap-1">Est. Commission:</span>
-            <span>R {new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(deal.Est_Commission_ZAR)}</span>
-          </p>
-           <p className="flex justify-between items-center">
+          <div className="space-y-1">
+            <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CircleDollarSign size={14}/> Est. Commission</Label>
+            <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
+                <Input
+                    id={`commission-${deal.Deal_ID}`}
+                    type="number"
+                    value={deal.Est_Commission_ZAR}
+                    onChange={handleCommissionChange}
+                    className="h-9 pl-7"
+                    />
+            </div>
+          </div>
+           <p className="flex justify-between items-center mt-2">
              <span className="font-medium flex items-center gap-1">Date Created:</span>
              <span>{format(new Date(deal.Date_Created), "PPP")}</span>
            </p>
