@@ -74,7 +74,7 @@ const MetricCard = ({
                             <CardHeader>
                                 <CardTitle className="text-sm font-medium">Score Breakdown</CardTitle>
                             </CardHeader>
-                            <CardContent className="flex-grow text-sm p-4">
+                            <CardContent className="flex-grow p-4 pt-0">
                                 {backContent}
                             </CardContent>
                              <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(false)}>
@@ -230,7 +230,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     value={performer.name}
                     description={`Sales Velocity Score: ${performer.score}`}
                     backContent={
-                        <p className="text-muted-foreground">
+                        <p className="text-muted-foreground text-sm">
                             This score reflects a blend of closing effectiveness (Ratio), deal speed (Velocity), and the value of deals managed (Pipeline). Higher scores indicate a top-tier balance of these key performance areas.
                         </p>
                     }
