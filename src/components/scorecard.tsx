@@ -219,6 +219,11 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                 title="Laziest Broker"
                 value={scorecardData?.laziestBroker || '...'}
                 description="Lowest overall performance"
+                backContent={
+                    <p className="text-muted-foreground text-sm">
+                        This broker has the lowest performance score, blending concluded deal value and closing speed. They should consider a career at Clicks.
+                    </p>
+                }
             />
             <MetricCard
                 icon={Zap}
