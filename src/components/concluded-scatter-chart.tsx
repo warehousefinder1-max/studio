@@ -51,7 +51,7 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 
 export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid, brokerColors, chartConfig } = useMemo(() => {
-    const concludedDeals = deals.filter(d => d.Stage === 'Deal Concluded' || d.Status === 'Awaiting payment of deposit & rent');
+    const concludedDeals = deals.filter(d => d.Stage === 'Deal Concluded' || d.Status === 'Awaiting payment of deposit & rent' || d.Status === 'Invoiced');
     const allBrokers = Array.from(new Set(deals.map(d => d.Broker_Name)));
 
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
@@ -179,7 +179,7 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
             <Label value="Efficient Earners" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Efficient Earners</text>} />
             <Label value="High-Value Grinders" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">High-Value Grinders</text>} />
             <Label value="Quick Wins" position="insideBottomLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Quick Wins</text>} />
-            <Label value="Low & Slow" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Low & Slow</text>} />
+            <Label value="Low &amp; Slow" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Low &amp; Slow</text>} />
 
           </RechartsScatterChart>
         </ChartContainer>
