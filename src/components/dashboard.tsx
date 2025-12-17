@@ -192,7 +192,7 @@ export function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
             {[...Array(6)].map((_, i) => (
               <div
-                key={i}
+                key={`skeleton-${i}`}
                 className="bg-card p-6 rounded-lg shadow-sm animate-pulse"
               >
                 <div className="h-6 bg-muted rounded w-3/4 mb-4"></div>

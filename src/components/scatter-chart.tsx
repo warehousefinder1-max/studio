@@ -26,9 +26,15 @@ interface ScatterChartProps {
   deals: (Deal & { velocity: number })[];
 }
 
-const CustomTooltip = ({ active, payload }: any) => {
+interface CustomTooltipProps {
+    active?: boolean;
+    payload?: any[];
+}
+
+const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
+      if (typeof data !== 'object' || data === null) return null;
       return (
         <div className="p-2 bg-background border rounded-lg shadow-sm">
           <p className="font-bold text-base">{data.brokerName}</p>
@@ -39,7 +45,7 @@ const CustomTooltip = ({ active, payload }: any) => {
     }
   
     return null;
-  };
+};
 
 export function ScatterChart({ deals }: ScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid } = useMemo(() => {
@@ -89,7 +95,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     };
   }, [deals]);
 
-  const getQuadrantColor = (x: number, y: number) => {
+  const getQuadrantColor = (x: number, y: number, xMid: number, yMid: number) => {
     if (x > xMid && y > yMid) return 'hsl(var(--status-green))'; // Stars (High Margin, High Velocity -> low days)
     if (x <= xMid && y > yMid) return 'hsl(var(--status-yellow))'; // Hidden Gems (High Margin, Low Velocity)
     if (x > xMid && y <= yMid) return 'hsl(var(--status-orange))'; // Traffic Drivers (Low Margin, High Velocity)
@@ -99,7 +105,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   const coloredData = useMemo(() => {
       return data.map(d => ({
         ...d,
-        fill: getQuadrantColor(d.avgVelocity, d.avgCommission)
+        fill: getQuadrantColor(d.avgVelocity, d.avgCommission, xMid, yMid)
       }));
     }, [data, xMid, yMid]);
 
