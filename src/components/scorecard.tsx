@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ClipboardCheck, Star, Zap, TrendingUp, Award } from 'lucide-react';
+import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown } from 'lucide-react';
 import { Separator } from './ui/separator';
 import type { Deal } from '@/lib/types';
 
@@ -53,6 +53,7 @@ export function Scorecard({ deals }: ScorecardProps) {
     });
 
     deals.forEach(deal => {
+        if (!deal.Broker_Name) return;
         const stats = brokerStats[deal.Broker_Name];
         stats.deals.push(deal);
 
@@ -98,6 +99,7 @@ export function Scorecard({ deals }: ScorecardProps) {
     }).sort((a, b) => a.score - b.score);
 
     const topPerformer = scores[0]?.name || 'N/A';
+    const laziestBroker = scores[scores.length - 1]?.name || 'N/A';
     
     const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
     const highestClosingRatio = rankedByRatio[0];
@@ -108,6 +110,7 @@ export function Scorecard({ deals }: ScorecardProps) {
 
     return {
         topPerformer,
+        laziestBroker,
         mostActive: mostActive ? `${mostActive.name} (${mostActive.activeCount} active deals)` : 'N/A',
         highestClosingRatio: highestClosingRatio ? `${highestClosingRatio.name} (${Math.round(highestClosingRatio.closingRatio)}%)` : 'N/A',
         largestDeal: largestDeal.Deal_ID ? `${largestDeal.Broker_Name} (R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(largestDeal.Est_Commission_ZAR)})` : 'N/A',
@@ -136,6 +139,10 @@ export function Scorecard({ deals }: ScorecardProps) {
             <div className="space-y-4 rounded-lg border p-4">
               <ScorecardRow icon={Star} title="Top Performer (Sales Velocity Score)">
                 <p>{scorecardData?.topPerformer || '...'}</p>
+              </ScorecardRow>
+              <Separator />
+               <ScorecardRow icon={Frown} title="Laziest Broker">
+                <p>{scorecardData?.laziestBroker || '...'}</p>
               </ScorecardRow>
               <Separator />
               <ScorecardRow icon={Zap} title="Most Active Broker">
