@@ -183,7 +183,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
                <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
             </ReferenceLine>
             <ReferenceLine x={xAverage * 1.5} stroke="hsl(var(--destructive))" strokeDasharray="3 3">
-                <Label value={`Apocalyptic`} angle={-90} position="insideTopRight" fill="hsl(var(--destructive))" fontSize={12} offset={10} />
+                <Label value={`Apocalyptic`} angle={-90} position="insideBottomRight" fill="hsl(var(--destructive))" fontSize={14} offset={10} fontWeight="bold" />
             </ReferenceLine>
 
             <Scatter name="Brokers" data={coloredData} fill="fill">
