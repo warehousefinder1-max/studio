@@ -26,7 +26,7 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           Property_Client: row.Property_Client,
           Stage: row.Stage,
           Status: row.Status,
-          Est_Commission_ZAR: (parseFloat(row.Est_Commission_ZAR.replace(/,/g, '')) || 0) * 1000,
+          Est_Commission_ZAR: (parseFloat(String(row.Est_Commission_ZAR).replace(/,/g, '')) || 0) * 1000,
           Date_Created: new Date(row.Date_Created).toISOString(),
           // Default enrichment fields
           LastContactDate: null,
