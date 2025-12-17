@@ -29,6 +29,7 @@ import type { Deal } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from './ui/command';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 interface AddDealProps {
   brokers: string[];
@@ -68,7 +69,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   const onSubmit = (data: AddDealFormData) => {
     onAddDeal(data);
     if (!brokers.includes(data.Broker_Name)) {
-        setAllBrokers(current => [...current, data.Broker_Name]);
+        setAllBrokers(current => [...current, data.Broker_Name].sort());
     }
     reset();
     setIsOpen(false);
@@ -106,7 +107,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                         className="w-full justify-between"
                     >
                         {selectedBroker
-                            ? selectedBroker
+                            ? allBrokers.find(b => b.toLowerCase() === selectedBroker.toLowerCase()) || selectedBroker
                             : "Select or create broker..."}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -119,34 +120,38 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                             if (e.key === 'Enter' && e.currentTarget.value && !allBrokers.find(b => b.toLowerCase() === e.currentTarget.value.toLowerCase())) {
                                 const newBroker = e.currentTarget.value;
                                 setValue("Broker_Name", newBroker, { shouldValidate: true });
-                                if (!allBrokers.includes(newBroker)) {
-                                  setAllBrokers(prev => [...prev, newBroker]);
+                                if (!allBrokers.find(b => b.toLowerCase() === newBroker.toLowerCase())) {
+                                  setAllBrokers(prev => [...prev, newBroker].sort());
                                 }
                                 setPopoverOpen(false);
+                                e.preventDefault();
                             }
                           }}
                         />
                         <CommandEmpty>No broker found. Press Enter to add.</CommandEmpty>
+                        <ScrollArea className="h-[200px]">
                         <CommandGroup>
                             {allBrokers.map((broker) => (
                                 <CommandItem
                                     key={broker}
                                     value={broker}
                                     onSelect={(currentValue) => {
-                                        setValue("Broker_Name", currentValue === selectedBroker ? "" : broker, { shouldValidate: true })
+                                        const brokerValue = allBrokers.find(b => b.toLowerCase() === currentValue.toLowerCase()) || '';
+                                        setValue("Broker_Name", currentValue === selectedBroker.toLowerCase() ? "" : brokerValue, { shouldValidate: true })
                                         setPopoverOpen(false)
                                     }}
                                 >
                                     <Check
                                         className={cn(
                                             "mr-2 h-4 w-4",
-                                            selectedBroker === broker ? "opacity-100" : "opacity-0"
+                                            selectedBroker && selectedBroker.toLowerCase() === broker.toLowerCase() ? "opacity-100" : "opacity-0"
                                         )}
                                     />
                                     {broker}
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+                        </ScrollArea>
                     </Command>
                 </PopoverContent>
             </Popover>
