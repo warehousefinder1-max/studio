@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -23,9 +23,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Check, ChevronsUpDown } from 'lucide-react';
 import { dealNotes, dealStages } from '@/lib/types';
 import type { Deal } from '@/lib/types';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from './ui/command';
+import { cn } from '@/lib/utils';
 
 interface AddDealProps {
   brokers: string[];
@@ -45,7 +48,10 @@ type AddDealFormData = z.infer<typeof addDealSchema>;
 
 export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { register, handleSubmit, control, reset, formState: { errors } } = useForm<AddDealFormData>({
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [allBrokers, setAllBrokers] = useState(brokers);
+
+  const { register, handleSubmit, control, reset, setValue, watch, formState: { errors } } = useForm<AddDealFormData>({
     resolver: zodResolver(addDealSchema),
     defaultValues: {
       Property_Client: '',
@@ -57,8 +63,13 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
     }
   });
 
+  const selectedBroker = watch('Broker_Name');
+
   const onSubmit = (data: AddDealFormData) => {
     onAddDeal(data);
+    if (!brokers.includes(data.Broker_Name)) {
+        setAllBrokers(current => [...current, data.Broker_Name]);
+    }
     reset();
     setIsOpen(false);
   };
@@ -86,62 +97,87 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="Broker_Name">Broker</Label>
-            <Controller
-              name="Broker_Name"
-              control={control}
-              render={({ field }) => (
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <SelectTrigger id="Broker_Name">
-                    <SelectValue placeholder="Select a broker" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {brokers.map(broker => (
-                      <SelectItem key={broker} value={broker}>{broker}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
+            <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={popoverOpen}
+                        className="w-full justify-between"
+                    >
+                        {selectedBroker
+                            ? selectedBroker
+                            : "Select or create broker..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[280px] p-0">
+                    <Command>
+                        <CommandInput 
+                          placeholder="Search or add broker..."
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && e.currentTarget.value && !allBrokers.find(b => b.toLowerCase() === e.currentTarget.value.toLowerCase())) {
+                                const newBroker = e.currentTarget.value;
+                                setValue("Broker_Name", newBroker, { shouldValidate: true });
+                                if (!allBrokers.includes(newBroker)) {
+                                  setAllBrokers(prev => [...prev, newBroker]);
+                                }
+                                setPopoverOpen(false);
+                            }
+                          }}
+                        />
+                        <CommandEmpty>No broker found. Press Enter to add.</CommandEmpty>
+                        <CommandGroup>
+                            {allBrokers.map((broker) => (
+                                <CommandItem
+                                    key={broker}
+                                    value={broker}
+                                    onSelect={(currentValue) => {
+                                        setValue("Broker_Name", currentValue === selectedBroker ? "" : broker, { shouldValidate: true })
+                                        setPopoverOpen(false)
+                                    }}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            selectedBroker === broker ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {broker}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </Command>
+                </PopoverContent>
+            </Popover>
              {errors.Broker_Name && <p className="text-xs text-destructive">{errors.Broker_Name.message}</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="Stage">Deal Stage</Label>
-            <Controller
-              name="Stage"
-              control={control}
-              render={({ field }) => (
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <SelectTrigger id="Stage">
-                    <SelectValue placeholder="Select a stage" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {dealStages.map(stage => (
-                      <SelectItem key={stage} value={stage}>{stage}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
+            <Select onValueChange={(value) => setValue('Stage', value, { shouldValidate: true })} defaultValue={watch('Stage')}>
+                <SelectTrigger id="Stage">
+                <SelectValue placeholder="Select a stage" />
+                </SelectTrigger>
+                <SelectContent>
+                {dealStages.map(stage => (
+                    <SelectItem key={stage} value={stage}>{stage}</SelectItem>
+                ))}
+                </SelectContent>
+            </Select>
              {errors.Stage && <p className="text-xs text-destructive">{errors.Stage.message}</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="Status">Deal Status</Label>
-             <Controller
-              name="Status"
-              control={control}
-              render={({ field }) => (
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <SelectTrigger id="Status">
-                    <SelectValue placeholder="Select a status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {dealNotes.map(note => (
-                      <SelectItem key={note} value={note}>{note}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
+             <Select onValueChange={(value) => setValue('Status', value, { shouldValidate: true })} defaultValue={watch('Status')}>
+                <SelectTrigger id="Status">
+                <SelectValue placeholder="Select a status" />
+                </SelectTrigger>
+                <SelectContent>
+                {dealNotes.map(note => (
+                    <SelectItem key={note} value={note}>{note}</SelectItem>
+                ))}
+                </SelectContent>
+            </Select>
             {errors.Status && <p className="text-xs text-destructive">{errors.Status.message}</p>}
           </div>
           <div className="grid gap-2">
