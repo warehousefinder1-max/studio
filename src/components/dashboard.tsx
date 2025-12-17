@@ -6,7 +6,7 @@ import { mergeDeals, parseCsv, exportToCsv, exportContactsToCsv } from '@/lib/cs
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud, Contact } from 'lucide-react';
+import { FileQuestion, UploadCloud } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -266,10 +266,6 @@ export function Dashboard() {
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
               <Scorecard deals={dealsWithVelocity} companyAverageVelocity={companyAverageVelocity} />
-              <Button variant="outline" size="icon" className="rounded-full" onClick={() => exportContactsToCsv(deals)}>
-                  <Contact className="h-4 w-4" />
-                  <span className="sr-only">Download Contacts</span>
-              </Button>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
