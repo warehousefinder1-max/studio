@@ -74,7 +74,7 @@ const MetricCard = ({
                             <CardHeader>
                                 <CardTitle className="text-sm font-medium">Score Breakdown</CardTitle>
                             </CardHeader>
-                            <CardContent className="flex-grow flex flex-col items-start justify-center text-xs text-muted-foreground">
+                            <CardContent className="flex-grow flex flex-col items-start justify-center text-sm p-4">
                                 {backContent}
                             </CardContent>
                              <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(false)}>
@@ -206,16 +206,6 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
 
   const starColors = ["text-yellow-400", "text-gray-400", "text-yellow-600"];
 
-  const getComparisonText = (value: number, average: number | undefined, higherIsBetter: boolean, unit: string = '') => {
-    if (average === undefined) return ' (vs. avg. N/A)';
-    const diff = value - average;
-    const isBetter = higherIsBetter ? diff > 0 : diff < 0;
-    const percentageDiff = average > 0 ? Math.abs(diff / average) * 100 : 0;
-
-    return ` (vs. avg. ${Math.round(average)}${unit}) - <span class="${isBetter ? 'text-status-green' : 'text-status-red'}">${Math.round(percentageDiff)}% ${isBetter ? (higherIsBetter ? 'higher' : 'lower') : (higherIsBetter ? 'lower' : 'higher')}</span>`;
-};
-
-
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -240,14 +230,9 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     value={performer.name}
                     description={`Sales Velocity Score: ${performer.score}`}
                     backContent={
-                        performer.details ? (
-                            <div className="space-y-2">
-                                <p className="font-semibold text-foreground">Score based on:</p>
-                                <p dangerouslySetInnerHTML={{ __html: `&bull; Closing Ratio: <strong>${Math.round(performer.details.closingRatio)}%</strong>${getComparisonText(performer.details.closingRatio, scorecardData.companyAverages.closingRatio, true, '%')}` }} />
-                                <p dangerouslySetInnerHTML={{ __html: `&bull; Avg. Velocity: <strong>${isFinite(performer.details.avgVelocity) ? `${Math.round(performer.details.avgVelocity)} days` : 'N/A'}</strong>${getComparisonText(performer.details.avgVelocity, scorecardData.companyAverages.velocity, false, ' days')}` }} />
-                                <p dangerouslySetInnerHTML={{ __html: `&bull; Pipeline Value: <strong>R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(performer.details.pipelineValue)}</strong>${getComparisonText(performer.details.pipelineValue, scorecardData.companyAverages.pipelineValue, true)}` }} />
-                            </div>
-                        ) : "Details not available."
+                        <p className="text-muted-foreground">
+                            This score reflects a blend of closing effectiveness (Ratio), deal speed (Velocity), and the value of deals managed (Pipeline). Higher scores indicate a top-tier balance of these key performance areas.
+                        </p>
                     }
                 />
             ))}
