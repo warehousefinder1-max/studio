@@ -171,7 +171,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
         return { ...p, details };
     });
     
-    const laziestBroker = scores[scores.length - 1]?.name || 'N/A';
+    const laziestBroker = scores.length > 0 ? scores[scores.length - 1].name : 'N/A';
     
     const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
     const highestClosingRatio = rankedByRatio[0];
