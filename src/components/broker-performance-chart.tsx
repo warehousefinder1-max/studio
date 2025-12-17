@@ -33,6 +33,11 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
       totalPipeline += deal.Est_Commission_ZAR;
       
+      // Ensure all brokers are in the concluded map, even with 0 value initially
+      if (!concludedMap.has(deal.Broker_Name)) {
+        concludedMap.set(deal.Broker_Name, 0);
+      }
+
       if (deal.Stage === 'Deal Concluded') {
         const concludedValue = concludedMap.get(deal.Broker_Name) || 0;
         concludedMap.set(deal.Broker_Name, concludedValue + deal.Est_Commission_ZAR);
