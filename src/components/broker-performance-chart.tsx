@@ -28,20 +28,24 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     concludedDealsData, 
     lostAndOnHoldDealsData,
     closingRatioData,
+    dealCountData,
     totalPipelineValue, 
     totalConcludedValue, 
     totalLostDeals,
     totalOnHoldDeals,
+    totalActiveDeals,
   } = useMemo(() => {
     const pipelineMap = new Map<string, number>();
     const concludedMap = new Map<string, number>();
     const statusMap = new Map<string, { lost: number; onHold: number }>();
+    const dealCountMap = new Map<string, number>();
     const brokerSet = new Set<string>();
 
     let totalPipeline = 0;
     let totalConcluded = 0;
     let totalLost = 0;
     let totalOnHold = 0;
+    let totalActive = 0;
 
     deals.forEach(deal => {
       brokerSet.add(deal.Broker_Name);
@@ -51,6 +55,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         pipelineMap.set(broker, 0);
         concludedMap.set(broker, 0);
         statusMap.set(broker, { lost: 0, onHold: 0 });
+        dealCountMap.set(broker, 0);
     });
 
     deals.forEach(deal => {
@@ -58,6 +63,10 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
         pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
         totalPipeline += deal.Est_Commission_ZAR;
+
+        const dealCount = dealCountMap.get(deal.Broker_Name) || 0;
+        dealCountMap.set(deal.Broker_Name, dealCount + 1);
+        totalActive += 1;
       }
 
       if (deal.Stage === 'Deal Concluded') {
@@ -90,6 +99,10 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     const formatCurrencyData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
+      
+    const formatCountData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
 
     const formatStatusData = (dataMap: Map<string, { lost: number; onHold: number }>) => Array.from(dataMap.entries())
       .map(([name, values]) => ({ name, ...values }))
@@ -100,10 +113,12 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       concludedDealsData: formatCurrencyData(concludedMap),
       lostAndOnHoldDealsData: formatStatusData(statusMap),
       closingRatioData,
+      dealCountData: formatCountData(dealCountMap),
       totalPipelineValue: totalPipeline,
       totalConcludedValue: totalConcluded,
       totalLostDeals: totalLost,
       totalOnHoldDeals: totalOnHold,
+      totalActiveDeals: totalActive,
     };
   }, [deals]);
 
@@ -298,6 +313,61 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     </Card>
   )
 
+  const renderDealCountBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
+    <Card className="w-full">
+        <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ChartContainer config={chartConfig} className="h-[500px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                        <XAxis
+                            type="number"
+                            allowDecimals={false}
+                            tickFormatter={(value) => `${value}`}
+                            axisLine={false}
+                            tickLine={false}
+                        />
+                        <YAxis
+                            dataKey="name"
+                            type="category"
+                            tickLine={false}
+                            axisLine={false}
+                            width={120}
+                        />
+                        <Tooltip
+                            cursor={{ fill: 'hsl(var(--muted))' }}
+                            content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                    return (
+                                        <div className="p-2 bg-background border rounded-lg shadow-sm">
+                                            <p className="font-bold">{`${payload[0].payload.name}`}</p>
+                                            <p className="text-primary">{`Active Deals: ${payload[0].value}`}</p>
+                                        </div>
+                                    );
+                                }
+                                return null;
+                            }}
+                        />
+                        <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
+                            <LabelList
+                                dataKey="value"
+                                position="right"
+                                offset={10}
+                                formatter={(value: number) => value > 0 ? value : ''}
+                                className="fill-foreground font-medium"
+                            />
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            </ChartContainer>
+        </CardContent>
+    </Card>
+  );
+
   return (
     <div className="space-y-6">
         {renderCurrencyBarChart(
@@ -319,6 +389,11 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             "Lost & On Hold Deals per Broker",
             `Total Lost: ${totalLostDeals} | Total On Hold: ${totalOnHoldDeals}`,
             lostAndOnHoldDealsData
+        )}
+        {renderDealCountBarChart(
+            "Broker Deal Count (Active Pipeline)",
+            `Total Active Deals: ${totalActiveDeals}`,
+            dealCountData
         )}
     </div>
   );
