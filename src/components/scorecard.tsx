@@ -74,7 +74,7 @@ const MetricCard = ({
                             <CardHeader>
                                 <CardTitle className="text-sm font-medium">Score Breakdown</CardTitle>
                             </CardHeader>
-                            <CardContent className="flex-grow p-4 pt-0">
+                            <CardContent className="p-4 pt-0">
                                 {backContent}
                             </CardContent>
                              <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(false)}>
@@ -129,42 +129,25 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             totalPipelineValue += deal.Est_Commission_ZAR;
         }
     });
-
-    const companyAverageClosingRatio = (totalConcludedValue + totalPipelineValue > 0)
-        ? (totalConcludedValue / (totalConcludedValue + totalPipelineValue)) * 100
-        : 0;
-
-    const companyAveragePipeline = brokers.length > 0
-        ? totalPipelineValue / brokers.length
-        : 0;
-
+    
     const calculatedScores = brokers.map(broker => {
         const stats = brokerStats[broker];
-        const totalValue = stats.concludedValue + stats.pipelineValue;
-        const closingRatio = totalValue > 0 ? (stats.concludedValue / totalValue) * 100 : 0;
-        const avgVelocity = stats.concludedCount > 0 ? stats.totalVelocity / stats.concludedCount : Infinity;
+        const avgVelocity = stats.concludedCount > 0 ? stats.totalVelocity / stats.concludedCount : 0;
         
+        // New Score: Concluded Commission per Day
+        const score = avgVelocity > 0 ? stats.concludedValue / avgVelocity : 0;
+
         return {
             name: broker,
-            closingRatio,
-            avgVelocity,
+            score: score,
+            closingRatio: (stats.concludedValue + stats.pipelineValue > 0) ? (stats.concludedValue / (stats.concludedValue + stats.pipelineValue)) * 100 : 0,
+            avgVelocity: avgVelocity,
             pipelineValue: stats.pipelineValue,
             activeCount: stats.activeCount,
         };
     });
 
-    // Rank brokers
-    const rankedByRatio = [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio);
-    const rankedByVelocity = [...calculatedScores].sort((a, b) => a.avgVelocity - b.avgVelocity);
-    const rankedByPipeline = [...calculatedScores].sort((a, b) => b.pipelineValue - a.pipelineValue);
-
-    const scores = brokers.map(broker => {
-        const ratioRank = rankedByRatio.findIndex(b => b.name === broker) + 1;
-        const velocityRank = rankedByVelocity.findIndex(b => b.name === broker) + 1;
-        const pipelineRank = rankedByPipeline.findIndex(b => b.name === broker) + 1;
-        const rawScore = (ratioRank * 0.4) + (velocityRank * 0.4) + (pipelineRank * 0.2);
-        return { name: broker, score: Math.round(100 - rawScore * (100 / brokers.length)) };
-    }).sort((a, b) => b.score - a.score);
+    const scores = calculatedScores.sort((a, b) => b.score - a.score);
 
     const topPerformers = scores.slice(0, 3).map(p => {
         const details = calculatedScores.find(cs => cs.name === p.name);
@@ -174,7 +157,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
     const laziestBroker = scores.length > 0 ? scores[scores.length - 1].name : 'N/A';
     
     const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
-    const highestClosingRatio = rankedByRatio[0];
+    const highestClosingRatio = [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio)[0];
 
     const largestDeal = deals
         .filter(d => d.Stage !== 'Deal Concluded')
@@ -195,11 +178,6 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             broker: largestDeal.Deal_ID ? largestDeal.Broker_Name : 'N/A',
             value: largestDeal.Est_Commission_ZAR || 0,
         },
-        companyAverages: {
-            velocity: companyAverageVelocity,
-            closingRatio: companyAverageClosingRatio,
-            pipelineValue: companyAveragePipeline,
-        }
     };
     
   }, [deals, companyAverageVelocity]);
@@ -228,10 +206,10 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     icon={() => <Star className={cn("h-4 w-4", starColors[index])} />}
                     title={`#${index + 1} Top Performer`}
                     value={performer.name}
-                    description={`Sales Velocity Score: ${performer.score}`}
+                    description={`R ${new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(performer.score)} / day`}
                     backContent={
                         <p className="text-muted-foreground text-sm">
-                            This score reflects a blend of closing effectiveness (Ratio), deal speed (Velocity), and the value of deals managed (Pipeline). Higher scores indicate a top-tier balance of these key performance areas.
+                            This score reflects the Rand value generated per day, based on concluded deals. It's a direct measure of their earning efficiency.
                         </p>
                     }
                 />
