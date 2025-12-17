@@ -9,7 +9,8 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  LabelList
+  LabelList,
+  Legend,
 } from 'recharts';
 import {
   ChartContainer,
@@ -22,15 +23,24 @@ interface BrokerPerformanceChartProps {
 }
 
 export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
-  const { totalPipelineData, concludedDealsData, lostDealsData, totalPipelineValue, totalConcludedValue, totalLostDeals } = useMemo(() => {
+  const { 
+    totalPipelineData, 
+    concludedDealsData, 
+    lostAndOnHoldDealsData, 
+    totalPipelineValue, 
+    totalConcludedValue, 
+    totalLostDeals,
+    totalOnHoldDeals,
+  } = useMemo(() => {
     const pipelineMap = new Map<string, number>();
     const concludedMap = new Map<string, number>();
-    const lostDealsMap = new Map<string, number>();
+    const statusMap = new Map<string, { lost: number; onHold: number }>();
     const brokerSet = new Set<string>();
 
     let totalPipeline = 0;
     let totalConcluded = 0;
     let totalLost = 0;
+    let totalOnHold = 0;
 
     deals.forEach(deal => {
       brokerSet.add(deal.Broker_Name);
@@ -39,7 +49,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     brokerSet.forEach(broker => {
         pipelineMap.set(broker, 0);
         concludedMap.set(broker, 0);
-        lostDealsMap.set(broker, 0);
+        statusMap.set(broker, { lost: 0, onHold: 0 });
     });
 
     deals.forEach(deal => {
@@ -54,29 +64,36 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         concludedMap.set(deal.Broker_Name, concludedValue + deal.Est_Commission_ZAR);
         totalConcluded += deal.Est_Commission_ZAR;
       }
-
+      
+      const brokerStatus = statusMap.get(deal.Broker_Name) || { lost: 0, onHold: 0 };
       if (deal.Status.includes('Lost')) {
-        const lostCount = lostDealsMap.get(deal.Broker_Name) || 0;
-        lostDealsMap.set(deal.Broker_Name, lostCount + 1);
+        brokerStatus.lost += 1;
         totalLost += 1;
       }
+      if (deal.Status === 'On hold') {
+        brokerStatus.onHold += 1;
+        totalOnHold += 1;
+      }
+      statusMap.set(deal.Broker_Name, brokerStatus);
+
     });
 
     const formatCurrencyData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
 
-    const formatCountData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
+    const formatStatusData = (dataMap: Map<string, { lost: number; onHold: number }>) => Array.from(dataMap.entries())
+      .map(([name, values]) => ({ name, ...values }))
+      .sort((a, b) => (b.lost + b.onHold) - (a.lost + a.onHold));
 
     return {
       totalPipelineData: formatCurrencyData(pipelineMap),
       concludedDealsData: formatCurrencyData(concludedMap),
-      lostDealsData: formatCountData(lostDealsMap),
+      lostAndOnHoldDealsData: formatStatusData(statusMap),
       totalPipelineValue: totalPipeline,
       totalConcludedValue: totalConcluded,
       totalLostDeals: totalLost,
+      totalOnHoldDeals: totalOnHold,
     };
   }, [deals]);
 
@@ -85,9 +102,13 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       label: 'Value',
       color: 'hsl(var(--primary))',
     },
-    count: {
-        label: 'Count',
-        color: 'hsl(var(--destructive))',
+    lost: {
+        label: 'Lost',
+        color: 'hsl(var(--status-red))',
+    },
+    onHold: {
+        label: 'On Hold',
+        color: 'hsl(var(--status-orange))',
     }
   };
 
@@ -146,7 +167,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     </Card>
   )
 
-  const renderCountBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
+  const renderStatusStackedBarChart = (title: string, description: string, data: {name: string, lost: number, onHold: number}[]) => (
     <Card className="w-full">
         <CardHeader>
             <CardTitle>{title}</CardTitle>
@@ -157,7 +178,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         <CardContent>
             <ChartContainer config={chartConfig} className="h-[500px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }}>
+                <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }} stackOffset="none">
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number"
                     tickFormatter={(value) => `${value}`}
@@ -176,23 +197,33 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
                     cursor={{ fill: 'hsl(var(--muted))' }}
                     content={({ active, payload }) => {
                         if (active && payload && payload.length) {
+                           const { name, lost, onHold } = payload[0].payload;
                            return (
                              <div className="p-2 bg-background border rounded-lg shadow-sm">
-                               <p className="font-bold">{`${payload[0].payload.name}`}</p>
-                               <p className="text-destructive">{`Count: ${payload[0].value}`}</p>
+                               <p className="font-bold">{name}</p>
+                               <p className="text-status-red">{`Lost: ${lost}`}</p>
+                               <p className="text-status-orange">{`On Hold: ${onHold}`}</p>
                              </div>
                            );
                          }
                          return null;
                     }}
                 />
-                <Bar dataKey="value" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} >
+                <Legend />
+                <Bar dataKey="lost" fill="hsl(var(--status-red))" stackId="a" radius={[0, 4, 4, 0]}>
                     <LabelList 
-                        dataKey="value" 
-                        position="right"
-                        offset={10}
-                        formatter={(value: number) => `${value}`}
-                        className="fill-foreground font-medium"
+                        dataKey="lost" 
+                        position="center"
+                        formatter={(value: number) => value > 0 ? value : ''}
+                        className="fill-white font-medium"
+                    />
+                </Bar>
+                <Bar dataKey="onHold" fill="hsl(var(--status-orange))" stackId="a" radius={[0, 4, 4, 0]}>
+                     <LabelList 
+                        dataKey="onHold" 
+                        position="center"
+                        formatter={(value: number) => value > 0 ? value : ''}
+                        className="fill-white font-medium"
                     />
                 </Bar>
                 </BarChart>
@@ -214,10 +245,10 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)}`,
             concludedDealsData
         )}
-        {renderCountBarChart(
-            "Lost Deals per Broker",
-            `Total Lost Deals: ${totalLostDeals}`,
-            lostDealsData
+        {renderStatusStackedBarChart(
+            "Lost & On Hold Deals per Broker",
+            `Total Lost: ${totalLostDeals} | Total On Hold: ${totalOnHoldDeals}`,
+            lostAndOnHoldDealsData
         )}
     </div>
   );
