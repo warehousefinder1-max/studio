@@ -11,7 +11,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceArea,
-  Label
+  Label,
+  LabelList
 } from 'recharts';
 import {
   Card,
@@ -149,7 +150,9 @@ export function ScatterChart({ deals }: ScatterChartProps) {
 
             <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<CustomTooltip />} />
 
-            <Scatter name="Brokers" data={coloredData} fill="fill" />
+            <Scatter name="Brokers" data={coloredData} fill="fill">
+                <LabelList dataKey="brokerName" position="bottom" offset={8} className="fill-foreground font-medium text-xs" />
+            </Scatter>
 
             {/* Quadrant Labels */}
             <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
