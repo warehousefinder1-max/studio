@@ -30,10 +30,9 @@ const CustomTooltip = ({ active, payload }: any) => {
       const data = payload[0].payload;
       return (
         <div className="p-2 bg-background border rounded-lg shadow-sm">
-          <p className="font-bold text-base">{data.Property_Client}</p>
-          <p className="text-sm text-muted-foreground">{data.Broker_Name}</p>
-          <p className="text-primary mt-2">Commission: R {new Intl.NumberFormat('en-ZA').format(data.Est_Commission_ZAR)}</p>
-          <p className="text-sm">Days on Market: {data.velocity}</p>
+          <p className="font-bold text-base">{data.brokerName}</p>
+          <p className="text-primary mt-2">Avg. Commission: R {new Intl.NumberFormat('en-ZA').format(data.avgCommission)}</p>
+          <p className="text-sm">Avg. Days on Market: {Math.round(data.avgVelocity)}</p>
         </div>
       );
     }
@@ -43,14 +42,34 @@ const CustomTooltip = ({ active, payload }: any) => {
 
 export function ScatterChart({ deals }: ScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid } = useMemo(() => {
-    const data = deals.filter(d => d.velocity !== undefined && d.Est_Commission_ZAR !== undefined);
+    if (deals.length === 0) {
+      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000 };
+    }
     
-    if (data.length === 0) {
+    const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
+
+    deals.forEach(deal => {
+      if (deal.velocity === undefined) return;
+
+      const broker = brokerData.get(deal.Broker_Name) || { totalCommission: 0, totalVelocity: 0, dealCount: 0 };
+      broker.totalCommission += deal.Est_Commission_ZAR;
+      broker.totalVelocity += deal.velocity;
+      broker.dealCount += 1;
+      brokerData.set(deal.Broker_Name, broker);
+    });
+
+    const aggregatedData = Array.from(brokerData.entries()).map(([brokerName, totals]) => ({
+      brokerName,
+      avgCommission: totals.totalCommission / totals.dealCount,
+      avgVelocity: totals.totalVelocity / totals.dealCount,
+    }));
+    
+    if (aggregatedData.length === 0) {
       return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000 };
     }
 
-    const xValues = data.map(d => d.velocity);
-    const yValues = data.map(d => d.Est_Commission_ZAR);
+    const xValues = aggregatedData.map(d => d.avgVelocity);
+    const yValues = aggregatedData.map(d => d.avgCommission);
     
     const xMax = Math.max(...xValues);
     const yMax = Math.max(...yValues);
@@ -61,7 +80,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const yMid = (yMin + yMax) / 2;
 
     return {
-      data,
+      data: aggregatedData,
       xDomain: [0, Math.ceil(xMax * 1.1)],
       yDomain: [0, Math.ceil(yMax * 1.1)],
       xMid,
@@ -79,16 +98,16 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   const coloredData = useMemo(() => {
       return data.map(d => ({
         ...d,
-        fill: getQuadrantColor(d.velocity, d.Est_Commission_ZAR)
+        fill: getQuadrantColor(d.avgVelocity, d.avgCommission)
       }));
     }, [data, xMid, yMid]);
 
   return (
     <Card className="w-full h-full">
       <CardHeader>
-        <CardTitle>Deal Performance Quadrants</CardTitle>
+        <CardTitle>Broker Performance Quadrants</CardTitle>
         <CardDescription>
-          Visualizing deals by margin and sales velocity.
+          Visualizing broker performance by average commission and sales velocity.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -110,27 +129,27 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <ReferenceArea x1={0} x2={xMid} y1={0} y2={yMid} fill="hsl(var(--status-red))" fillOpacity={0.05} />
 
             <XAxis
-              dataKey="velocity"
+              dataKey="avgVelocity"
               type="number"
-              name="Sales Velocity (Days on Market)"
+              name="Sales Velocity (Avg. Days on Market)"
               domain={xDomain}
               reversed={true}
-              tickFormatter={(value) => `${value}`}
-              label={{ value: "Sales Velocity (Days on Market)", position: 'insideBottom', offset: -20 }}
+              tickFormatter={(value) => `${Math.round(value)}`}
+              label={{ value: "Sales Velocity (Avg. Days on Market)", position: 'insideBottom', offset: -20 }}
             />
             <YAxis
-              dataKey="Est_Commission_ZAR"
+              dataKey="avgCommission"
               type="number"
-              name="Est. Commission (ZAR)"
+              name="Avg. Commission (ZAR)"
               domain={yDomain}
               tickFormatter={(value) => `R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(value as number)}`}
-              label={{ value: 'Est. Commission (Margin)', angle: -90, position: 'insideLeft', offset: -40 }}
+              label={{ value: 'Avg. Commission (Margin)', angle: -90, position: 'insideLeft', offset: -40 }}
             />
-            <ZAxis dataKey="Property_Client" name="Client" />
+            <ZAxis dataKey="brokerName" name="Broker" />
 
             <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<CustomTooltip />} />
 
-            <Scatter name="Deals" data={coloredData} fill="fill" />
+            <Scatter name="Brokers" data={coloredData} fill="fill" />
 
             {/* Quadrant Labels */}
             <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
