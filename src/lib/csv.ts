@@ -27,6 +27,7 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           Stage: row.Stage,
           Status: row.Status,
           Est_Commission_ZAR: (parseFloat(String(row.Est_Commission_ZAR).replace(/,/g, '')) || 0),
+          Commission_Parked: (parseFloat(String(row.Commission_Parked).replace(/,/g, '')) || 0),
           Date_Created: new Date(row.Date_Created).toISOString(),
           // Default enrichment fields
           ClosedDate: null,
@@ -50,12 +51,13 @@ export const mergeDeals = (existingDeals: Deal[], newDeals: Deal[]): Deal[] => {
     if (existingDeal) {
       // Rule: If Deal_ID matches, update fields from CSV, but keep manual entries.
       dealMap.set(newDeal.Deal_ID, {
-        ...existingDeal, // Keeps ClosedDate
+        ...existingDeal, // Keeps ClosedDate and manual Commission_Parked
         Broker_Name: newDeal.Broker_Name,
         Property_Client: newDeal.Property_Client,
         Stage: newDeal.Stage,
         Status: newDeal.Status,
         Est_Commission_ZAR: newDeal.Est_Commission_ZAR,
+        Commission_Parked: newDeal.Commission_Parked ?? existingDeal.Commission_Parked,
         Date_Created: newDeal.Date_Created,
       });
     } else {

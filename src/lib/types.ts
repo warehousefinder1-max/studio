@@ -32,6 +32,7 @@ export interface Deal {
   Stage: DealStage;
   Status: DealNote;
   Est_Commission_ZAR: number;
+  Commission_Parked?: number;
   Date_Created: string; // ISO string date
   ClosedDate: string | null; // ISO string date
   velocity?: number; // Days on market

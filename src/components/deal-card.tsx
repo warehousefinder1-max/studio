@@ -75,11 +75,11 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
     onUpdate(deal.Deal_ID, { [name]: value });
   };
   
-  const handleCommissionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCommissionChange = (fieldName: 'Est_Commission_ZAR' | 'Commission_Parked') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const numberValue = parseFloat(value);
     if (!isNaN(numberValue)) {
-      onUpdate(deal.Deal_ID, { Est_Commission_ZAR: numberValue });
+      onUpdate(deal.Deal_ID, { [fieldName]: numberValue });
     }
   };
 
@@ -144,17 +144,33 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
             </Popover>
         </div>
         <div className="text-sm text-muted-foreground pt-2 border-t">
-          <div className="space-y-1">
-            <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CircleDollarSign size={14}/> Est. Commission</Label>
-            <div className="relative">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
-                <Input
-                    id={`commission-${deal.Deal_ID}`}
-                    type="number"
-                    value={deal.Est_Commission_ZAR}
-                    onChange={handleCommissionChange}
-                    className="h-9 pl-7"
-                    />
+          <div className="space-y-2">
+            <div>
+              <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Est. Commission</Label>
+              <div className="relative">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
+                  <Input
+                      id={`commission-${deal.Deal_ID}`}
+                      type="number"
+                      value={deal.Est_Commission_ZAR}
+                      onChange={handleCommissionChange('Est_Commission_ZAR')}
+                      className="h-9 pl-7"
+                      />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor={`commission-parked-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Commission Parked</Label>
+              <div className="relative">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
+                  <Input
+                      id={`commission-parked-${deal.Deal_ID}`}
+                      type="number"
+                      value={deal.Commission_Parked || ''}
+                      onChange={handleCommissionChange('Commission_Parked')}
+                      placeholder="0"
+                      className="h-9 pl-7"
+                      />
+              </div>
             </div>
           </div>
            <p className="flex justify-between items-center mt-2">
