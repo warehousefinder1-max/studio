@@ -22,6 +22,7 @@ export type DealNote =
   | 'Awaiting lease'
   | 'Lost - Affordability/ Bad Credit'
   | 'Invoiced'
+  | 'On hold'
   | string;
 
 export interface Deal {

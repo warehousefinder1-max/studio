@@ -50,6 +50,7 @@ const dealNotes: DealNote[] = [
   'Awaiting lease',
   'Lost - Affordability/ Bad Credit',
   'Invoiced',
+  'On hold',
 ];
 
 export function DealCard({ deal, onUpdate }: DealCardProps) {
