@@ -74,7 +74,7 @@ const MetricCard = ({
                             <CardHeader>
                                 <CardTitle className="text-sm font-medium">Score Breakdown</CardTitle>
                             </CardHeader>
-                            <CardContent className="flex-grow flex flex-col items-start justify-center text-sm p-4">
+                            <CardContent className="flex-grow text-sm p-4">
                                 {backContent}
                             </CardContent>
                              <Button variant="ghost" size="icon" className="absolute bottom-1 right-1 h-7 w-7" onClick={() => setIsFlipped(false)}>
