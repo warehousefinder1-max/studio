@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown, RotateCcw } from 'lucide-react';
+import { ClipboardCheck, Star, Zap, TrendingUp, Award, Frown, RotateCcw, Target } from 'lucide-react';
 import type { Deal } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -72,7 +72,7 @@ const MetricCard = ({
                     <div className="absolute w-full h-full" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
                         <Card className="w-full h-full flex flex-col">
                             <CardHeader>
-                                <CardTitle className="text-sm font-medium">Score Breakdown</CardTitle>
+                                <CardTitle className="text-sm font-medium">{title}</CardTitle>
                             </CardHeader>
                             <CardContent className="p-4 pt-0">
                                 {backContent}
@@ -134,7 +134,6 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
         const stats = brokerStats[broker];
         const avgVelocity = stats.concludedCount > 0 ? stats.totalVelocity / stats.concludedCount : 0;
         
-        // New Score: Concluded Commission per Day
         const score = avgVelocity > 0 ? stats.concludedValue / avgVelocity : 0;
 
         return {
@@ -146,6 +145,23 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             activeCount: stats.activeCount,
         };
     });
+
+    const elephantHunterData = brokers.map(broker => {
+        const stats = brokerStats[broker];
+        if (stats.activeCount === 0 || stats.pipelineValue === 0) {
+            return { name: broker, ratio: 0, largestDealValue: 0 };
+        }
+        const activeDeals = stats.deals.filter(d => d.Stage !== 'Deal Concluded');
+        const largestDeal = activeDeals.reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0 } as Deal);
+        
+        return {
+            name: broker,
+            ratio: (largestDeal.Est_Commission_ZAR / stats.pipelineValue) * 100,
+            largestDealValue: largestDeal.Est_Commission_ZAR,
+        };
+    }).sort((a,b) => b.ratio - a.ratio);
+
+    const elephantHunter = elephantHunterData[0];
 
     const scores = calculatedScores.sort((a, b) => b.score - a.score);
 
@@ -159,7 +175,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
     const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
     const highestClosingRatio = [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio)[0];
 
-    const largestDeal = deals
+    const largestDealInPipeline = deals
         .filter(d => d.Stage !== 'Deal Concluded')
         .reduce((max, deal) => deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max, { Est_Commission_ZAR: 0 } as Deal);
 
@@ -174,10 +190,11 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             name: highestClosingRatio ? highestClosingRatio.name : 'N/A',
             ratio: highestClosingRatio ? Math.round(highestClosingRatio.closingRatio) : 0,
         },
-        largestDeal: {
-            broker: largestDeal.Deal_ID ? largestDeal.Broker_Name : 'N/A',
-            value: largestDeal.Est_Commission_ZAR || 0,
+        largestDealInPipeline: {
+            broker: largestDealInPipeline.Deal_ID ? largestDealInPipeline.Broker_Name : 'N/A',
+            value: largestDealInPipeline.Est_Commission_ZAR || 0,
         },
+        elephantHunter
     };
     
   }, [deals, companyAverageVelocity]);
@@ -192,14 +209,14 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
           <span className="sr-only">Scorecard</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Broker Scorecard</DialogTitle>
           <DialogDescription>
             AI-powered insights into broker performance, updated currently.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {scorecardData?.topPerformers.map((performer, index) => (
                  <MetricCard
                     key={performer.name}
@@ -250,14 +267,27 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             <MetricCard
                 icon={Award}
                 title="Largest Deal in Pipeline"
-                value={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData?.largestDeal.value || 0)}`}
-                description={`Held by ${scorecardData?.largestDeal.broker || 'N/A'}`}
+                value={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData?.largestDealInPipeline.value || 0)}`}
+                description={`Held by ${scorecardData?.largestDealInPipeline.broker || 'N/A'}`}
                 backContent={
                     <p className="text-muted-foreground text-sm">
                         This represents the single largest deal by estimated commission currently in the pipeline across all brokers.
                     </p>
                 }
             />
+             {scorecardData?.elephantHunter && (
+                 <MetricCard
+                    icon={Target}
+                    title="Elephant Hunter"
+                    value={scorecardData.elephantHunter.name}
+                    description={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData.elephantHunter.largestDealValue || 0)} deal`}
+                    backContent={
+                        <p className="text-muted-foreground text-sm">
+                            This broker has the highest percentage of their pipeline value concentrated in a single deal ({Math.round(scorecardData.elephantHunter.ratio || 0)}%). This highlights a dependency on one major opportunity.
+                        </p>
+                    }
+                />
+            )}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
