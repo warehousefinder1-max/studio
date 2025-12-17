@@ -13,7 +13,6 @@ import {
   ReferenceArea,
   ReferenceLine,
   Label,
-  Legend,
 } from 'recharts';
 import {
   Card,
@@ -199,8 +198,6 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <ReferenceLine x={xAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
                <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
             </ReferenceLine>
-
-            <Legend />
 
             <Scatter name="Brokers" data={data} fill="fill"/>
 

@@ -13,7 +13,6 @@ import {
   ReferenceArea,
   ReferenceLine,
   Label,
-  Legend,
 } from 'recharts';
 import {
   Card,
@@ -173,8 +172,6 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
             
             <ReferenceLine y={yMid} stroke="hsl(var(--foreground))" strokeDasharray="3 3" />
             <ReferenceLine x={xMid} stroke="hsl(var(--foreground))" strokeDasharray="3 3" />
-            
-            <Legend />
 
             <Scatter name="Brokers" data={data} fill="fill" />
             
