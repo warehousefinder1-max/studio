@@ -24,6 +24,23 @@ import { Button } from './ui/button';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
 
+const initialDeals: Deal[] = [
+  {
+    Deal_ID: 'DEAL-INIT-1',
+    Broker_Name: 'Damien Britz',
+    Property_Client: 'Supratech',
+    Stage: 'Warm Lead',
+    Status: 'Sourcing new premises',
+    Est_Commission_ZAR: 0,
+    Commission_Parked: 0,
+    Date_Created: new Date().toISOString(),
+    ClosedDate: null,
+    contactName: '',
+    contactEmail: '',
+    contactNumber: ''
+  }
+];
+
 export function Dashboard() {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,9 +54,12 @@ export function Dashboard() {
       const savedDeals = localStorage.getItem('deals');
       if (savedDeals) {
         setDeals(JSON.parse(savedDeals));
+      } else {
+        setDeals(initialDeals);
       }
     } catch (error) {
       console.error('Failed to load deals from localStorage', error);
+      setDeals(initialDeals);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -98,13 +118,14 @@ export function Dashboard() {
         ClosedDate: null,
     };
     
-    const existingBrokerNames = new Set(deals.map(d => d.Broker_Name));
-    const newBrokerNames = new Set(updatedBrokers);
-    
-    // Create placeholder deals for any new brokers to ensure they appear in the list.
-    const placeholderDealsForNewBrokers = updatedBrokers
-        .filter(b => !existingBrokerNames.has(b))
-        .map(b => ({
+    // This is a bit of a hack to ensure the new brokers are reflected everywhere.
+    // A better solution would involve a centralized state management for brokers.
+    const allKnownBrokers = new Set(deals.map(d => d.Broker_Name));
+    updatedBrokers.forEach(b => allKnownBrokers.add(b));
+
+    const placeholderDealsForNewBrokers = Array.from(allKnownBrokers)
+        .filter(b => !deals.some(d => d.Broker_Name === b))
+         .map(b => ({
             Broker_Name: b,
             Deal_ID: `placeholder-${Date.now()}-${Math.random()}`,
             Property_Client: 'N/A',
@@ -122,6 +143,7 @@ export function Dashboard() {
         description: `${dealWithId.Property_Client} has been added successfully.`,
     });
   };
+
 
   const handleTriggerUpload = () => {
     fileInputRef.current?.click();
