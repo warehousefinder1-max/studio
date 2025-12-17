@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { calculateHealth } from '@/lib/diagnostics';
-import type { Deal, DealNote, DealStage } from '@/lib/types';
+import { Deal, dealNotes, dealStages } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign } from 'lucide-react';
 import { SuggestedOutreach } from './suggested-outreach';
@@ -26,33 +26,6 @@ interface DealCardProps {
   deal: Deal;
   onUpdate: (dealId: string, updatedFields: Partial<Deal>) => void;
 }
-
-const dealStages: DealStage[] = [
-  'OTL at Landlord',
-  'OTP at Conveyancer',
-  'Deal Concluded',
-  'FICA Pack Received',
-  'Viewing',
-  'Approved',
-  'Warm Lead',
-];
-
-const dealNotes: DealNote[] = [
-  'Awaiting landlord approval',
-  'Negotiating terms',
-  'Awaiting transfer',
-  'Awaiting finance approval',
-  'Awaiting commission payment',
-  'Awaiting re-signed OTL',
-  'Sourcing new premises',
-  'Awaiting payment of deposit & rent',
-  'Awaiting signed OTL',
-  'Paid to CRE Africa',
-  'Awaiting lease',
-  'Lost - Affordability/ Bad Credit',
-  'Invoiced',
-  'On hold',
-];
 
 export function DealCard({ deal, onUpdate }: DealCardProps) {
   const health = calculateHealth(deal);

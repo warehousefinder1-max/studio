@@ -18,6 +18,7 @@ import { BrokerPerformanceChart } from './broker-performance-chart';
 import { ScatterChart } from './scatter-chart';
 import { ConcludedScatterChart } from './concluded-scatter-chart';
 import { differenceInDays } from 'date-fns';
+import { AddDeal } from './add-deal';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
 
@@ -86,6 +87,20 @@ export function Dashboard() {
       )
     );
   };
+  
+  const handleAddDeal = (newDeal: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => {
+    const dealWithId: Deal = {
+        ...newDeal,
+        Deal_ID: `DEAL-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+        Date_Created: new Date().toISOString(),
+        ClosedDate: null,
+    };
+    setDeals(currentDeals => [dealWithId, ...currentDeals]);
+    toast({
+        title: 'Deal Added',
+        description: `${dealWithId.Property_Client} has been added successfully.`,
+    });
+  };
 
   const handleTriggerUpload = () => {
     fileInputRef.current?.click();
@@ -93,7 +108,7 @@ export function Dashboard() {
 
   const brokers = useMemo(() => {
     const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
-    return ['All Brokers', ...Array.from(brokerSet)];
+    return ['All Brokers', ...Array.from(brokerSet).sort()];
   }, [deals]);
 
   const dealsWithVelocity = useMemo(() => {
@@ -188,6 +203,7 @@ export function Dashboard() {
                   ))}
                 </SelectContent>
               </Select>
+              <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
