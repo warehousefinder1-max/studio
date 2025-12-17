@@ -4,8 +4,12 @@ import type { Deal, DealHealth } from './types';
 export function calculateHealth(deal: Deal): DealHealth {
   const today = new Date();
   const daysOnMarket = differenceInDays(today, new Date(deal.Date_Created));
-  const tours = deal.TourCount || 0;
-  const offers = deal.OfferCount || 0;
+  
+  // NOTE: TourCount and OfferCount are no longer manually entered.
+  // The logic is adapted to rely more on Stage and Date fields.
+  // You might want to refine these rules based on the new `Deal Stage` and `Deal Notes` fields.
+  const tours = deal.TourCount || 0; // Kept for legacy data if needed
+  const offers = deal.OfferCount || 0; // Kept for legacy data if needed
 
   // Rule 4: Grey Flag (Ghost)
   if (deal.LastContactDate && differenceInDays(today, new Date(deal.LastContactDate)) > 14) {
@@ -17,20 +21,20 @@ export function calculateHealth(deal: Deal): DealHealth {
   }
 
   // Rule 1: Red Flag (Market Rejection)
-  if (daysOnMarket > 90 && tours > 10 && offers === 0) {
+  if (daysOnMarket > 90 && deal.Stage === 'Viewing') {
     return {
       color: 'red',
       diagnosis: 'Market Rejection',
-      prescription: 'Price Reduction required. Market has rejected 10+ times.',
+      prescription: 'Price Reduction required. Extended viewing period.',
     };
   }
 
   // Rule 2: Orange Flag (Tourism)
-  if ((deal.Stage.includes('OTL') || deal.Stage.includes('Viewing')) && tours > 15 && offers === 0) {
-    return {
+  if (deal.Stage === 'Viewing' && daysOnMarket > 60) {
+      return {
       color: 'orange',
       diagnosis: 'Tourism',
-      prescription: 'Stop Touring. Qualify Proof of Funds.',
+      prescription: 'Qualify Proof of Funds. Too many viewings.',
     };
   }
 

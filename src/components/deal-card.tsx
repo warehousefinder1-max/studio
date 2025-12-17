@@ -5,20 +5,51 @@ import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { calculateHealth } from '@/lib/diagnostics';
-import type { Deal } from '@/lib/types';
+import type { Deal, DealNote, DealStage } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Building, CalendarIcon, DollarSign, Target, User } from 'lucide-react';
+import { Building, CalendarIcon, Target, User, StickyNote } from 'lucide-react';
 import { SuggestedOutreach } from './suggested-outreach';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface DealCardProps {
   deal: Deal;
   onUpdate: (dealId: string, updatedFields: Partial<Deal>) => void;
 }
+
+const dealStages: DealStage[] = [
+  'OTL at Landlord',
+  'OTP at Conveyancer',
+  'Deal Concluded',
+  'FICA Pack Received',
+  'Viewing',
+  'Approved',
+  'Warm Lead',
+];
+
+const dealNotes: DealNote[] = [
+  'Awaiting landlord approval',
+  'Negotiating terms',
+  'Awaiting transfer',
+  'Awaiting finance approval',
+  'Awaiting commission payment',
+  'Awaiting re-signed OTL',
+  'Sourcing new premises',
+  'Awaiting payment of deposit & rent',
+  'Awaiting signed OTL',
+  'Paid to CRE Africa',
+  'Awaiting lease',
+  'Lost - Affordability/ Bad Credit',
+];
 
 export function DealCard({ deal, onUpdate }: DealCardProps) {
   const health = calculateHealth(deal);
@@ -30,11 +61,6 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
     green: 'bg-status-green/10 text-status-green border-status-green/20',
     gray: 'bg-status-gray/10 text-status-gray border-status-gray/20',
   };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    onUpdate(deal.Deal_ID, { [name]: Number(value) });
-  };
   
   const handleDateChange = (date: Date | undefined) => {
     if (date) {
@@ -42,8 +68,12 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
     }
   };
 
+  const handleSelectChange = (name: 'Stage' | 'Status') => (value: string) => {
+    onUpdate(deal.Deal_ID, { [name]: value });
+  };
+
   return (
-    <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
+    <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300 bg-card border-border">
       <CardHeader>
         <div className="flex justify-between items-start">
           <div>
@@ -56,31 +86,27 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
         </div>
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-            <div className='space-y-1'>
-                <Label htmlFor={`tours-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Building size={14}/> Tours</Label>
-                <Input
-                    id={`tours-${deal.Deal_ID}`}
-                    type="number"
-                    name="TourCount"
-                    defaultValue={deal.TourCount}
-                    onBlur={handleInputChange}
-                    className="h-9"
-                    min="0"
-                />
-            </div>
-             <div className='space-y-1'>
-                <Label htmlFor={`offers-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Offers</Label>
-                <Input
-                    id={`offers-${deal.Deal_ID}`}
-                    type="number"
-                    name="OfferCount"
-                    defaultValue={deal.OfferCount}
-                    onBlur={handleInputChange}
-                    className="h-9"
-                    min="0"
-                />
-            </div>
+        <div className="space-y-1">
+          <Label htmlFor={`deal-stage-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Deal Stage</Label>
+          <Select onValueChange={handleSelectChange('Stage')} defaultValue={deal.Stage}>
+            <SelectTrigger id={`deal-stage-${deal.Deal_ID}`} className="h-9">
+              <SelectValue placeholder="Select stage" />
+            </SelectTrigger>
+            <SelectContent>
+              {dealStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`deal-notes-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><StickyNote size={14}/> Deal Notes</Label>
+           <Select onValueChange={handleSelectChange('Status')} defaultValue={deal.Status}>
+            <SelectTrigger id={`deal-notes-${deal.Deal_ID}`} className="h-9">
+              <SelectValue placeholder="Select note" />
+            </SelectTrigger>
+            <SelectContent>
+              {dealNotes.map(note => <SelectItem key={note} value={note}>{note}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div>
             <Label htmlFor={`lastcontact-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Last Contact</Label>
@@ -107,14 +133,14 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
             </Popover>
         </div>
         <div className="text-sm text-muted-foreground pt-2 border-t">
-          <p className="flex justify-between">
-            <span className="font-medium">Stage:</span>
-            <span>{deal.Stage}</span>
+           <p className="flex justify-between items-center">
+            <span className="font-medium flex items-center gap-1">Est. Commission:</span>
+            <span>R {new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(deal.Est_Commission_ZAR)}</span>
           </p>
            <p className="flex justify-between items-center">
-            <span className="font-medium flex items-center gap-1"><DollarSign size={14}/> Est. Commission:</span>
-            <span>{new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(deal.Est_Commission_ZAR)}</span>
-          </p>
+             <span className="font-medium flex items-center gap-1">Date Created:</span>
+             <span>{format(new Date(deal.Date_Created), "PPP")}</span>
+           </p>
         </div>
       </CardContent>
       <CardFooter className="bg-muted/50 p-4 rounded-b-lg mt-auto">
