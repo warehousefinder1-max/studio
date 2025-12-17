@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { subYears } from 'date-fns';
 
 interface ScatterChartProps {
   deals: (Deal & { velocity: number })[];
@@ -87,12 +88,14 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const xMid = (xMin + xMax) / 2;
     const yMid = (yMin + yMax) / 2;
     
-    const totalVelocity = xValues.reduce((sum, val) => sum + val, 0);
-    const totalCommission = yValues.reduce((sum, val) => sum + val, 0);
-    const brokerCount = aggregatedData.length;
+    const oneYearAgo = subYears(new Date(), 1);
+    const recentDeals = deals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
 
-    const xAverage = brokerCount > 0 ? totalVelocity / brokerCount : 0;
-    const yAverage = brokerCount > 0 ? totalCommission / brokerCount : 0;
+    const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
+    const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
+    
+    const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : 0;
+    const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : 0;
 
     return {
       data: aggregatedData,
@@ -124,7 +127,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
       <CardHeader>
         <CardTitle>Broker Performance Quadrants</CardTitle>
         <CardDescription>
-          Visualizing broker performance by average commission and sales velocity.
+          Visualizing broker performance by average commission and sales velocity. Averages based on last 12 months.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -168,7 +171,13 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             
             {/* Average Lines */}
             <ReferenceLine y={yAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
-              <Label value="Avg. Commission" position="insideTopLeft" fill="hsl(var(--foreground))" fontSize={12} offset={5} />
+              <Label 
+                value={`Avg Comm: R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(yAverage)}`}
+                position="insideTopLeft" 
+                fill="hsl(var(--foreground))" 
+                fontSize={12} 
+                offset={5} 
+              />
             </ReferenceLine>
             <ReferenceLine x={xAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
                <Label value="Avg. Velocity" angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
