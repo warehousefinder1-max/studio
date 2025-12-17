@@ -329,7 +329,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         <CardContent>
             <ChartContainer config={chartConfig} className="h-[500px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }} barCategoryGap="20%">
+                    <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }} barGap={4}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis
                             type="number"
@@ -337,18 +337,10 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
                             tickLine={false}
                             domain={[0, 'dataMax']}
                             tickFormatter={(value) => `${value}`}
+                            hide
                         />
                         <YAxis
                             yAxisId="left"
-                            dataKey="name"
-                            type="category"
-                            tickLine={false}
-                            axisLine={false}
-                            width={120}
-                        />
-                        <YAxis
-                            yAxisId="right"
-                            orientation="right"
                             dataKey="name"
                             type="category"
                             tickLine={false}
