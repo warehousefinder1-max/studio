@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, Bot, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon } from 'lucide-react';
+import { Download, Upload, Leaf, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon } from 'lucide-react';
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +18,7 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <Bot className="h-7 w-7 text-primary" />
+            <Leaf className="h-7 w-7 text-primary" />
             <h1 className="text-xl font-bold font-headline text-foreground">
               MintX.ai
             </h1>
