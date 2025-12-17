@@ -63,11 +63,13 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
     concludedDeals.forEach(deal => {
       if (deal.velocity === undefined) return;
 
-      const broker = brokerData.get(deal.Broker_Name)!; // Should always exist due to initialization
-      broker.totalCommission += deal.Est_Commission_ZAR;
-      broker.totalVelocity += deal.velocity;
-      broker.dealCount += 1;
-      brokerData.set(deal.Broker_Name, broker);
+      const broker = brokerData.get(deal.Broker_Name);
+      if (broker) {
+        broker.totalCommission += deal.Est_Commission_ZAR;
+        broker.totalVelocity += deal.velocity;
+        broker.dealCount += 1;
+        brokerData.set(deal.Broker_Name, broker);
+      }
     });
     
     const colors = [
