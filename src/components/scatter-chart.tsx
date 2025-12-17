@@ -11,6 +11,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceArea,
+  ReferenceLine,
   Label,
   LabelList
 } from 'recharts';
@@ -48,9 +49,9 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 };
 
 export function ScatterChart({ deals }: ScatterChartProps) {
-  const { data, xDomain, yDomain, xMid, yMid } = useMemo(() => {
+  const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage } = useMemo(() => {
     if (deals.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000 };
+      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000 };
     }
     
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
@@ -72,7 +73,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     }));
     
     if (aggregatedData.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000 };
+      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000 };
     }
 
     const xValues = aggregatedData.map(d => d.avgVelocity);
@@ -85,13 +86,22 @@ export function ScatterChart({ deals }: ScatterChartProps) {
 
     const xMid = (xMin + xMax) / 2;
     const yMid = (yMin + yMax) / 2;
+    
+    const totalVelocity = xValues.reduce((sum, val) => sum + val, 0);
+    const totalCommission = yValues.reduce((sum, val) => sum + val, 0);
+    const brokerCount = aggregatedData.length;
+
+    const xAverage = brokerCount > 0 ? totalVelocity / brokerCount : 0;
+    const yAverage = brokerCount > 0 ? totalCommission / brokerCount : 0;
 
     return {
       data: aggregatedData,
       xDomain: [0, Math.ceil(xMax * 1.1)],
       yDomain: [0, Math.ceil(yMax * 1.1)],
       xMid,
-      yMid
+      yMid,
+      xAverage,
+      yAverage,
     };
   }, [deals]);
 
@@ -155,6 +165,17 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <ZAxis dataKey="brokerName" name="Broker" />
 
             <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<CustomTooltip />} />
+            
+            {/* Average Lines */}
+            <ReferenceLine y={yAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
+              <Label value="Avg. Commission" position="insideTopLeft" fill="hsl(var(--foreground))" fontSize={12} offset={5} />
+            </ReferenceLine>
+            <ReferenceLine x={xAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
+               <Label value="Avg. Velocity" angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
+            </ReferenceLine>
+            <ReferenceLine x={xAverage + 505} stroke="hsl(var(--destructive))" strokeDasharray="3 3">
+                <Label value="Avg. +505d" angle={-90} position="insideTopRight" fill="hsl(var(--destructive))" fontSize={12} offset={10} />
+            </ReferenceLine>
 
             <Scatter name="Brokers" data={coloredData} fill="fill">
                 <LabelList dataKey="brokerName" position="bottom" offset={8} className="fill-foreground font-medium text-xs" />
