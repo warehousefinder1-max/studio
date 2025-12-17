@@ -26,11 +26,9 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           Property_Client: row.Property_Client,
           Stage: row.Stage,
           Status: row.Status,
-          Est_Commission_ZAR: parseFloat(row.Est_Commission_ZAR) || 0,
+          Est_Commission_ZAR: (parseFloat(row.Est_Commission_ZAR) || 0) * 1000,
           Date_Created: new Date(row.Date_Created).toISOString(),
           // Default enrichment fields
-          TourCount: 0,
-          OfferCount: 0,
           LastContactDate: null,
         }));
         resolve(deals);
@@ -52,7 +50,7 @@ export const mergeDeals = (existingDeals: Deal[], newDeals: Deal[]): Deal[] => {
     if (existingDeal) {
       // Rule: If Deal_ID matches, update fields from CSV, but keep manual entries.
       dealMap.set(newDeal.Deal_ID, {
-        ...existingDeal, // Keeps TourCount, OfferCount, LastContactDate
+        ...existingDeal, // Keeps LastContactDate
         Broker_Name: newDeal.Broker_Name,
         Property_Client: newDeal.Property_Client,
         Stage: newDeal.Stage,
@@ -74,7 +72,7 @@ export const exportToCsv = (deals: Deal[]) => {
     alert("No data to export.");
     return;
   }
-  const csv = Papa.unparse(deals);
+  const csv = Papa.unparse(deals.map(d => ({...d, Est_Commission_ZAR: d.Est_Commission_ZAR / 1000})));
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);

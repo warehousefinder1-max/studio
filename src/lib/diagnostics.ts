@@ -5,12 +5,6 @@ export function calculateHealth(deal: Deal): DealHealth {
   const today = new Date();
   const daysOnMarket = differenceInDays(today, new Date(deal.Date_Created));
   
-  // NOTE: TourCount and OfferCount are no longer manually entered.
-  // The logic is adapted to rely more on Stage and Date fields.
-  // You might want to refine these rules based on the new `Deal Stage` and `Deal Notes` fields.
-  const tours = deal.TourCount || 0; // Kept for legacy data if needed
-  const offers = deal.OfferCount || 0; // Kept for legacy data if needed
-
   // Rule 4: Grey Flag (Ghost)
   if (deal.LastContactDate && differenceInDays(today, new Date(deal.LastContactDate)) > 14) {
     return {

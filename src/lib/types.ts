@@ -31,8 +31,6 @@ export interface Deal {
   Status: DealNote;
   Est_Commission_ZAR: number;
   Date_Created: string; // ISO string date
-  TourCount: number; // No longer used, but kept for data structure compatibility
-  OfferCount: number; // No longer used, but kept for data structure compatibility
   LastContactDate: string | null; // ISO string date
 }
 
