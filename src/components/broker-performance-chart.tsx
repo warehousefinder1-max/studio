@@ -22,22 +22,28 @@ interface BrokerPerformanceChartProps {
 }
 
 export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
-  const { totalPipelineData, concludedDealsData, totalPipelineValue, totalConcludedValue } = useMemo(() => {
+  const { totalPipelineData, concludedDealsData, lostDealsData, totalPipelineValue, totalConcludedValue, totalLostDeals } = useMemo(() => {
     const pipelineMap = new Map<string, number>();
     const concludedMap = new Map<string, number>();
+    const lostDealsMap = new Map<string, number>();
+    const brokerSet = new Set<string>();
+
     let totalPipeline = 0;
     let totalConcluded = 0;
+    let totalLost = 0;
 
     deals.forEach(deal => {
-      // Ensure all brokers are in both maps, even with 0 value initially
-      if (!pipelineMap.has(deal.Broker_Name)) {
-        pipelineMap.set(deal.Broker_Name, 0);
-      }
-      if (!concludedMap.has(deal.Broker_Name)) {
-        concludedMap.set(deal.Broker_Name, 0);
-      }
+      brokerSet.add(deal.Broker_Name);
+    });
 
-      if (deal.Stage !== 'Deal Concluded') {
+    brokerSet.forEach(broker => {
+        pipelineMap.set(broker, 0);
+        concludedMap.set(broker, 0);
+        lostDealsMap.set(broker, 0);
+    });
+
+    deals.forEach(deal => {
+      if (deal.Stage !== 'Deal Concluded' && !deal.Status.includes('Lost')) {
         const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
         pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
         totalPipeline += deal.Est_Commission_ZAR;
@@ -48,17 +54,29 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         concludedMap.set(deal.Broker_Name, concludedValue + deal.Est_Commission_ZAR);
         totalConcluded += deal.Est_Commission_ZAR;
       }
+
+      if (deal.Status.includes('Lost')) {
+        const lostCount = lostDealsMap.get(deal.Broker_Name) || 0;
+        lostDealsMap.set(deal.Broker_Name, lostCount + 1);
+        totalLost += 1;
+      }
     });
 
-    const formatData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
+    const formatCurrencyData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
 
-    return { 
-      totalPipelineData: formatData(pipelineMap),
-      concludedDealsData: formatData(concludedMap),
+    const formatCountData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+
+    return {
+      totalPipelineData: formatCurrencyData(pipelineMap),
+      concludedDealsData: formatCurrencyData(concludedMap),
+      lostDealsData: formatCountData(lostDealsMap),
       totalPipelineValue: totalPipeline,
-      totalConcludedValue: totalConcluded
+      totalConcludedValue: totalConcluded,
+      totalLostDeals: totalLost,
     };
   }, [deals]);
 
@@ -67,9 +85,13 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       label: 'Value',
       color: 'hsl(var(--primary))',
     },
+    count: {
+        label: 'Count',
+        color: 'hsl(var(--destructive))',
+    }
   };
 
-  const renderBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
+  const renderCurrencyBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
     <Card className="w-full">
         <CardHeader>
             <CardTitle>{title}</CardTitle>
@@ -124,17 +146,78 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     </Card>
   )
 
+  const renderCountBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
+    <Card className="w-full">
+        <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>
+                {description}
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ChartContainer config={chartConfig} className="h-[500px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number"
+                    tickFormatter={(value) => `${value}`}
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                />
+                <YAxis
+                    dataKey="name"
+                    type="category"
+                    tickLine={false}
+                    axisLine={false}
+                    width={120}
+                />
+                <Tooltip
+                    cursor={{ fill: 'hsl(var(--muted))' }}
+                    content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                           return (
+                             <div className="p-2 bg-background border rounded-lg shadow-sm">
+                               <p className="font-bold">{`${payload[0].payload.name}`}</p>
+                               <p className="text-destructive">{`Lost Deals: ${payload[0].value}`}</p>
+                             </div>
+                           );
+                         }
+                         return null;
+                    }}
+                />
+                <Bar dataKey="value" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} >
+                    <LabelList 
+                        dataKey="value" 
+                        position="right"
+                        offset={10}
+                        formatter={(value: number) => `${value}`}
+                        className="fill-foreground font-medium"
+                    />
+                </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+            </ChartContainer>
+        </CardContent>
+    </Card>
+  )
+
   return (
     <div className="space-y-6">
-        {renderBarChart(
+        {renderCurrencyBarChart(
             "Broker Pipeline Value", 
             `Total Pipeline Value: R ${new Intl.NumberFormat('en-ZA').format(totalPipelineValue)}`,
             totalPipelineData
         )}
-        {renderBarChart(
+        {renderCurrencyBarChart(
             "Broker Deals Concluded (Invoiced)",
             `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)}`,
             concludedDealsData
+        )}
+        {renderCountBarChart(
+            "Lost Deals per Broker",
+            `Total Lost Deals: ${totalLostDeals}`,
+            lostDealsData
         )}
     </div>
   );
