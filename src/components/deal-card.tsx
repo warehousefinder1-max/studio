@@ -49,6 +49,7 @@ const dealNotes: DealNote[] = [
   'Paid to CRE Africa',
   'Awaiting lease',
   'Lost - Affordability/ Bad Credit',
+  'Invoiced',
 ];
 
 export function DealCard({ deal, onUpdate }: DealCardProps) {

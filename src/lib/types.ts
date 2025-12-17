@@ -21,6 +21,7 @@ export type DealNote =
   | 'Paid to CRE Africa'
   | 'Awaiting lease'
   | 'Lost - Affordability/ Bad Credit'
+  | 'Invoiced'
   | string;
 
 export interface Deal {
