@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
+import { mergeDeals, parseCsv, exportToCsv, exportContactsToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud } from 'lucide-react';
+import { FileQuestion, UploadCloud, Contact } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -20,6 +20,7 @@ import { ConcludedScatterChart } from './concluded-scatter-chart';
 import { differenceInDays, subYears } from 'date-fns';
 import { AddDeal } from './add-deal';
 import { Scorecard } from './scorecard';
+import { Button } from './ui/button';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
 
@@ -222,6 +223,10 @@ export function Dashboard() {
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
               <Scorecard deals={dealsWithVelocity} companyAverageVelocity={companyAverageVelocity} />
+              <Button variant="outline" size="icon" className="rounded-full" onClick={() => exportContactsToCsv(deals)}>
+                  <Contact className="h-4 w-4" />
+                  <span className="sr-only">Download Contacts</span>
+              </Button>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
@@ -288,3 +293,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    

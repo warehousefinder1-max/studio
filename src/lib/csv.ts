@@ -90,3 +90,30 @@ export const exportToCsv = (deals: Deal[]) => {
   link.click();
   document.body.removeChild(link);
 };
+
+export const exportContactsToCsv = (deals: Deal[]) => {
+    if (deals.length === 0) {
+      alert("No contacts to export.");
+      return;
+    }
+  
+    const contacts = deals.map(deal => ({
+      Property_Client: deal.Property_Client,
+      Broker_Name: deal.Broker_Name,
+      Contact_Name: deal.contactName || '',
+      Contact_Email: deal.contactEmail || '',
+      Contact_Number: deal.contactNumber || '',
+    }));
+  
+    const csv = Papa.unparse(contacts);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `mintx-contacts-${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+    
