@@ -51,7 +51,7 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 
 export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid, brokerColors, chartConfig } = useMemo(() => {
-    const concludedDeals = deals.filter(d => d.Stage === 'Deal Concluded');
+    const concludedDeals = deals.filter(d => d.Stage === 'Deal Concluded' || d.Status === 'Awaiting payment of deposit & rent');
     const allBrokers = Array.from(new Set(deals.map(d => d.Broker_Name)));
 
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
@@ -129,7 +129,7 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
       <CardHeader>
         <CardTitle>Broker Concluded Deals (Invoiced)</CardTitle>
         <CardDescription>
-          Performance based on average commission and time to close for concluded deals.
+          Performance based on average commission and time to close for concluded or near-concluded deals.
         </CardDescription>
       </CardHeader>
       <CardContent>
