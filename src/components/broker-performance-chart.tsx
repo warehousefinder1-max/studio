@@ -13,7 +13,6 @@ import {
 } from 'recharts';
 import {
   ChartContainer,
-  ChartTooltipContent,
 } from '@/components/ui/chart';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
@@ -23,43 +22,55 @@ interface BrokerPerformanceChartProps {
 }
 
 export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
-  const chartData = useMemo(() => {
-    const brokerData = new Map<string, number>();
+  const { totalPipelineData, concludedDealsData, totalPipelineValue, totalConcludedValue } = useMemo(() => {
+    const pipelineMap = new Map<string, number>();
+    const concludedMap = new Map<string, number>();
+    let totalPipeline = 0;
+    let totalConcluded = 0;
 
     deals.forEach(deal => {
-      const currentVal = brokerData.get(deal.Broker_Name) || 0;
-      brokerData.set(deal.Broker_Name, currentVal + deal.Est_Commission_ZAR);
+      const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
+      pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
+      totalPipeline += deal.Est_Commission_ZAR;
+      
+      if (deal.Stage === 'Deal Concluded') {
+        const concludedValue = concludedMap.get(deal.Broker_Name) || 0;
+        concludedMap.set(deal.Broker_Name, concludedValue + deal.Est_Commission_ZAR);
+        totalConcluded += deal.Est_Commission_ZAR;
+      }
     });
 
-    return Array.from(brokerData.entries())
+    const formatData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
+
+    return { 
+      totalPipelineData: formatData(pipelineMap),
+      concludedDealsData: formatData(concludedMap),
+      totalPipelineValue: totalPipeline,
+      totalConcludedValue: totalConcluded
+    };
   }, [deals]);
 
   const chartConfig = {
     value: {
-      label: 'Pipeline Value',
+      label: 'Value',
       color: 'hsl(var(--primary))',
     },
   };
 
-  const totalPipelineValue = useMemo(() => {
-    return deals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
-  }, [deals]);
-
-
-  return (
+  const renderBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
     <Card className="w-full">
         <CardHeader>
-            <CardTitle>Broker Performance</CardTitle>
+            <CardTitle>{title}</CardTitle>
             <CardDescription>
-                Total Pipeline Value: R {new Intl.NumberFormat('en-ZA').format(totalPipelineValue)}
+                {description}
             </CardDescription>
         </CardHeader>
         <CardContent>
             <ChartContainer config={chartConfig} className="h-[500px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 40 }}>
+                <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number"
                     tickFormatter={(value) => `R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(value as number)}`}
@@ -80,7 +91,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
                            return (
                              <div className="p-2 bg-background border rounded-lg shadow-sm">
                                <p className="font-bold">{`${payload[0].payload.name}`}</p>
-                               <p className="text-primary">{`Pipeline: R ${new Intl.NumberFormat('en-ZA').format(payload[0].value as number)}`}</p>
+                               <p className="text-primary">{`Value: R ${new Intl.NumberFormat('en-ZA').format(payload[0].value as number)}`}</p>
                              </div>
                            );
                          }
@@ -101,5 +112,20 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             </ChartContainer>
         </CardContent>
     </Card>
+  )
+
+  return (
+    <div className="space-y-6">
+        {renderBarChart(
+            "Broker Pipeline Value", 
+            `Total Pipeline Value: R ${new Intl.NumberFormat('en-ZA').format(totalPipelineValue)}`,
+            totalPipelineData
+        )}
+        {renderBarChart(
+            "Broker Deals Concluded (Invoiced)",
+            `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)}`,
+            concludedDealsData
+        )}
+    </div>
   );
 }
