@@ -14,6 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { BrokerPerformanceChart } from './broker-performance-chart';
+
+export type ViewType = 'cards' | 'graph';
 
 export function Dashboard() {
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -21,6 +24,7 @@ export function Dashboard() {
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedBroker, setSelectedBroker] = useState<string>('All Brokers');
+  const [view, setView] = useState<ViewType>('cards');
 
   useEffect(() => {
     try {
@@ -108,6 +112,8 @@ export function Dashboard() {
       <AppHeader
         onUploadClick={handleTriggerUpload}
         onExportClick={() => exportToCsv(deals)}
+        currentView={view}
+        onSetView={setView}
       />
       <input
         type="file"
@@ -121,7 +127,7 @@ export function Dashboard() {
         }}
       />
       <main className="flex-grow p-4 sm:p-6 lg:p-8">
-        {deals.length > 0 && (
+        {deals.length > 0 && view === 'cards' && (
           <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-center">
             <div className="flex gap-4 items-center">
               <Select onValueChange={setSelectedBroker} value={selectedBroker}>
@@ -141,7 +147,9 @@ export function Dashboard() {
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
               <p className="text-2xl font-bold text-foreground">
                 R{' '}
-                {new Intl.NumberFormat('en-ZA').format(pipelineValue)}
+                {new Intl.NumberFormat('en-ZA').format(
+                  pipelineValue
+                )}
               </p>
             </div>
           </div>
@@ -161,16 +169,20 @@ export function Dashboard() {
               </div>
             ))}
           </div>
-        ) : filteredDeals.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-            {filteredDeals.map(deal => (
-              <DealCard
-                key={deal.Deal_ID}
-                deal={deal}
-                onUpdate={handleUpdateDeal}
-              />
-            ))}
-          </div>
+        ) : deals.length > 0 ? (
+          view === 'cards' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+              {filteredDeals.map(deal => (
+                <DealCard
+                  key={deal.Deal_ID}
+                  deal={deal}
+                  onUpdate={handleUpdateDeal}
+                />
+              ))}
+            </div>
+          ) : (
+            <BrokerPerformanceChart deals={deals} />
+          )
         ) : (
           <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
             <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
