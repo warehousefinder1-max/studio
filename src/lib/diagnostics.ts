@@ -6,7 +6,7 @@ export function calculateHealth(deal: Deal): DealHealth {
   const daysOnMarket = differenceInDays(today, new Date(deal.Date_Created));
   
   // Rule 4: Grey Flag (Ghost)
-  if (deal.LastContactDate && differenceInDays(today, new Date(deal.LastContactDate)) > 14) {
+  if (deal.ClosedDate && differenceInDays(today, new Date(deal.ClosedDate)) > 14) {
     return {
       color: 'gray',
       diagnosis: 'Ghost',

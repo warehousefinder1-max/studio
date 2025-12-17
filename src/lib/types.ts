@@ -31,7 +31,7 @@ export interface Deal {
   Status: DealNote;
   Est_Commission_ZAR: number;
   Date_Created: string; // ISO string date
-  LastContactDate: string | null; // ISO string date
+  ClosedDate: string | null; // ISO string date
   velocity?: number; // Days on market
 }
 

@@ -64,7 +64,7 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
   
   const handleDateChange = (date: Date | undefined) => {
     if (date) {
-      onUpdate(deal.Deal_ID, { LastContactDate: date.toISOString() });
+      onUpdate(deal.Deal_ID, { ClosedDate: date.toISOString() });
     }
   };
 
@@ -109,23 +109,23 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
           </Select>
         </div>
         <div>
-            <Label htmlFor={`lastcontact-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Last Contact</Label>
+            <Label htmlFor={`closeddate-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Closed Date</Label>
             <Popover>
                 <PopoverTrigger asChild>
                     <Button
                         variant={"outline"}
                         className={cn(
                             "w-full justify-start text-left font-normal h-9",
-                            !deal.LastContactDate && "text-muted-foreground"
+                            !deal.ClosedDate && "text-muted-foreground"
                         )}
                     >
-                        {deal.LastContactDate ? format(new Date(deal.LastContactDate), "PPP") : <span>Pick a date</span>}
+                        {deal.ClosedDate ? format(new Date(deal.ClosedDate), "PPP") : <span>Pick a date</span>}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                     <Calendar
                         mode="single"
-                        selected={deal.LastContactDate ? new Date(deal.LastContactDate) : undefined}
+                        selected={deal.ClosedDate ? new Date(deal.ClosedDate) : undefined}
                         onSelect={handleDateChange}
                         initialFocus
                     />
