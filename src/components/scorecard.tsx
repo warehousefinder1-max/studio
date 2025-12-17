@@ -199,7 +199,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
     
   }, [deals, companyAverageVelocity]);
 
-  const starColors = ["text-yellow-400", "text-gray-400", "text-yellow-600"];
+  const starColors = ["text-yellow-400", "text-gray-400", "text-gray-400"];
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
