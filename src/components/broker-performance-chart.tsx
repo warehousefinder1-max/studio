@@ -410,7 +410,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         )}
         {renderDealCountAndValueChart(
             "Broker Activity (Deal Count vs Value)",
-            `Total Active Deals: ${totalActiveDeals}. Sorted by Closing Ratio.`,
+            `Total Active Deals: ${totalActiveDeals}. In order of top closers.`,
             dealCountAndValueData
         )}
         {renderStatusStackedBarChart(
