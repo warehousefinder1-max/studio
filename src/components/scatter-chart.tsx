@@ -53,7 +53,9 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage } = useMemo(() => {
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
 
-    deals.forEach(deal => {
+    const activeDeals = deals.filter(deal => deal.Stage !== 'Deal Concluded');
+
+    activeDeals.forEach(deal => {
       if (deal.velocity === undefined) return;
 
       const broker = brokerData.get(deal.Broker_Name) || { totalCommission: 0, totalVelocity: 0, dealCount: 0 };
@@ -85,7 +87,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const yMid = (yMin + yMax) / 2;
     
     const oneYearAgo = subYears(new Date(), 1);
-    const recentDeals = deals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
+    const recentDeals = activeDeals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
 
     const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
     const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
@@ -121,9 +123,9 @@ export function ScatterChart({ deals }: ScatterChartProps) {
   return (
     <Card className="w-full h-full">
       <CardHeader>
-        <CardTitle>Broker Performance Quadrants (All Deals)</CardTitle>
+        <CardTitle>Broker Performance Quadrants (Active Pipeline)</CardTitle>
         <CardDescription>
-          Visualizing broker performance by average commission and sales velocity. Averages based on last 12 months.
+          Visualizing broker performance by average commission and sales velocity. Averages based on last 12 months of active deals.
         </CardDescription>
       </CardHeader>
       <CardContent>

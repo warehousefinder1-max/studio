@@ -43,7 +43,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     });
 
     deals.forEach(deal => {
-      if (deal.Stage !== 'Deal Concluded' && !deal.Status.includes('Lost')) {
+      if (deal.Stage !== 'Deal Concluded') {
         const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
         pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
         totalPipeline += deal.Est_Commission_ZAR;

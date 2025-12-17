@@ -120,10 +120,9 @@ export function Dashboard() {
   }, [dealsWithVelocity, selectedBroker]);
 
   const pipelineValue = useMemo(() => {
-    return filteredDeals.reduce(
-      (sum, deal) => sum + deal.Est_Commission_ZAR,
-      0
-    );
+    return filteredDeals
+      .filter(deal => deal.Stage !== 'Deal Concluded')
+      .reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
   }, [filteredDeals]);
 
   const renderView = () => {
