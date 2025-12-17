@@ -111,8 +111,8 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const xMin = xValues.length > 0 ? Math.min(...xValues) : 0;
     const yMin = yValues.length > 0 ? Math.min(...yValues) : 0;
 
-    const xMid = (xMin + xMax) / 2;
-    const yMid = (yMin + yMax) / 2;
+    const xMid = xValues.length > 0 ? (xMin + xMax) / 2 : 50;
+    const yMid = yValues.length > 0 ? (yMin + yMax) / 2 : 50000;
     
     const oneYearAgo = subYears(new Date(), 1);
     const recentDeals = activeDeals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
@@ -120,8 +120,8 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
     const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
     
-    const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : 0;
-    const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : 0;
+    const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : xMid;
+    const yAverage = recentDeals.length > 0 ? totalRecentCommission / recentDeals.length : yMid;
 
     return {
       data: aggregatedData,
