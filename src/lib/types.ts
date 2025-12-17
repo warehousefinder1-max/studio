@@ -32,6 +32,7 @@ export interface Deal {
   Est_Commission_ZAR: number;
   Date_Created: string; // ISO string date
   LastContactDate: string | null; // ISO string date
+  velocity?: number; // Days on market
 }
 
 export interface DealHealth {

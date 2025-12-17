@@ -15,8 +15,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { BrokerPerformanceChart } from './broker-performance-chart';
+import { ScatterChart } from './scatter-chart';
+import { differenceInDays } from 'date-fns';
 
-export type ViewType = 'cards' | 'graph';
+export type ViewType = 'cards' | 'graph' | 'scatter';
 
 export function Dashboard() {
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -93,12 +95,20 @@ export function Dashboard() {
     return ['All Brokers', ...Array.from(brokerSet)];
   }, [deals]);
 
+  const dealsWithVelocity = useMemo(() => {
+    const today = new Date();
+    return deals.map(deal => ({
+        ...deal,
+        velocity: differenceInDays(today, new Date(deal.Date_Created))
+    }));
+  }, [deals]);
+
   const filteredDeals = useMemo(() => {
     if (selectedBroker === 'All Brokers') {
-      return deals;
+      return dealsWithVelocity;
     }
-    return deals.filter(deal => deal.Broker_Name === selectedBroker);
-  }, [deals, selectedBroker]);
+    return dealsWithVelocity.filter(deal => deal.Broker_Name === selectedBroker);
+  }, [dealsWithVelocity, selectedBroker]);
 
   const pipelineValue = useMemo(() => {
     return filteredDeals.reduce(
@@ -106,6 +116,29 @@ export function Dashboard() {
       0
     );
   }, [filteredDeals]);
+
+  const renderView = () => {
+    switch(view) {
+      case 'cards':
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+            {filteredDeals.map(deal => (
+              <DealCard
+                key={deal.Deal_ID}
+                deal={deal}
+                onUpdate={handleUpdateDeal}
+              />
+            ))}
+          </div>
+        );
+      case 'graph':
+        return <BrokerPerformanceChart deals={deals} />;
+      case 'scatter':
+        return <ScatterChart deals={dealsWithVelocity} />;
+      default:
+        return null;
+    }
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -170,19 +203,7 @@ export function Dashboard() {
             ))}
           </div>
         ) : deals.length > 0 ? (
-          view === 'cards' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-              {filteredDeals.map(deal => (
-                <DealCard
-                  key={deal.Deal_ID}
-                  deal={deal}
-                  onUpdate={handleUpdateDeal}
-                />
-              ))}
-            </div>
-          ) : (
-            <BrokerPerformanceChart deals={deals} />
-          )
+          renderView()
         ) : (
           <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
             <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
