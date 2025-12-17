@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,7 +33,7 @@ import { ScrollArea } from './ui/scroll-area';
 
 interface AddDealProps {
   brokers: string[];
-  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => void;
+  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>, allBrokers: string[]) => void;
 }
 
 const addDealSchema = z.object({
@@ -71,13 +71,34 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   const selectedBroker = watch('Broker_Name');
 
   const onSubmit = (data: AddDealFormData) => {
-    onAddDeal(data);
+    onAddDeal(data, allBrokers);
     reset();
     setIsOpen(false);
   };
 
+  const handleBrokerSelect = (currentValue: string) => {
+      const brokerValue = allBrokers.find(b => b.toLowerCase() === currentValue.toLowerCase()) || '';
+      setValue("Broker_Name", currentValue === (selectedBroker || "").toLowerCase() ? "" : brokerValue, { shouldValidate: true })
+      setPopoverOpen(false)
+  };
+
+  const handleCreateBroker = (newBroker: string) => {
+    if (newBroker && !allBrokers.find(b => b.toLowerCase() === newBroker.toLowerCase())) {
+        const updatedBrokers = [...allBrokers, newBroker].sort();
+        setAllBrokers(updatedBrokers);
+    }
+    setValue("Broker_Name", newBroker, { shouldValidate: true });
+    setPopoverOpen(false);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) {
+            setAllBrokers(brokers); // Reset brokers on close
+            reset();
+        }
+    }}>
       <DialogTrigger asChild>
         <Button variant="outline">
           <PlusCircle className="mr-2 h-4 w-4" />
@@ -120,12 +141,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && e.currentTarget.value) {
                                 e.preventDefault();
-                                const newBroker = e.currentTarget.value;
-                                if (!allBrokers.find(b => b.toLowerCase() === newBroker.toLowerCase())) {
-                                  setAllBrokers(prev => [...prev, newBroker].sort());
-                                }
-                                setValue("Broker_Name", newBroker, { shouldValidate: true });
-                                setPopoverOpen(false);
+                                handleCreateBroker(e.currentTarget.value);
                             }
                           }}
                         />
@@ -136,11 +152,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                                 <CommandItem
                                     key={broker}
                                     value={broker}
-                                    onSelect={(currentValue) => {
-                                        const brokerValue = allBrokers.find(b => b.toLowerCase() === currentValue.toLowerCase()) || '';
-                                        setValue("Broker_Name", currentValue === (selectedBroker || "").toLowerCase() ? "" : brokerValue, { shouldValidate: true })
-                                        setPopoverOpen(false)
-                                    }}
+                                    onSelect={handleBrokerSelect}
                                 >
                                     <Check
                                         className={cn(

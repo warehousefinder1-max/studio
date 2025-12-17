@@ -90,14 +90,33 @@ export function Dashboard() {
     );
   };
   
-  const handleAddDeal = (newDeal: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => {
+  const handleAddDeal = (newDealData: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>, updatedBrokers: string[]) => {
     const dealWithId: Deal = {
-        ...newDeal,
+        ...newDealData,
         Deal_ID: `DEAL-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
         Date_Created: new Date().toISOString(),
         ClosedDate: null,
     };
-    setDeals(currentDeals => [dealWithId, ...currentDeals]);
+    
+    const existingBrokerNames = new Set(deals.map(d => d.Broker_Name));
+    const newBrokerNames = new Set(updatedBrokers);
+    
+    // Create placeholder deals for any new brokers to ensure they appear in the list.
+    const placeholderDealsForNewBrokers = updatedBrokers
+        .filter(b => !existingBrokerNames.has(b))
+        .map(b => ({
+            Broker_Name: b,
+            Deal_ID: `placeholder-${Date.now()}-${Math.random()}`,
+            Property_Client: 'N/A',
+            Stage: 'Warm Lead',
+            Status: 'Sourcing new premises',
+            Est_Commission_ZAR: 0,
+            Date_Created: new Date().toISOString(),
+            ClosedDate: null,
+        }));
+    
+    setDeals(currentDeals => [...currentDeals, dealWithId, ...placeholderDealsForNewBrokers]);
+
     toast({
         title: 'Deal Added',
         description: `${dealWithId.Property_Client} has been added successfully.`,
@@ -115,7 +134,9 @@ export function Dashboard() {
 
   const dealsWithVelocity = useMemo(() => {
     const today = new Date();
-    return deals.map(deal => {
+    return deals
+      .filter(deal => !deal.Deal_ID.startsWith('placeholder-')) // Filter out placeholder deals
+      .map(deal => {
         const dateCreated = new Date(deal.Date_Created);
         const dateClosed = deal.ClosedDate ? new Date(deal.ClosedDate) : today;
         const velocity = deal.Stage === 'Deal Concluded' && deal.ClosedDate 
@@ -293,5 +314,3 @@ export function Dashboard() {
     </div>
   );
 }
-
-    
