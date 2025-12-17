@@ -40,7 +40,7 @@ const MetricCard = ({
     };
 
     return (
-        <div className="perspective-1000 w-full h-40">
+        <div className="perspective-1000 w-full h-48">
             <motion.div
                 className="relative w-full h-full"
                 style={{ transformStyle: 'preserve-3d' }}
