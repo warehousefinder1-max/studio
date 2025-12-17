@@ -63,6 +63,10 @@ export interface Deal {
   Date_Created: string; // ISO string date
   ClosedDate: string | null; // ISO string date
   velocity?: number; // Days on market
+  // New contact fields
+  contactName?: string;
+  contactEmail?: string;
+  contactNumber?: string;
 }
 
 export interface DealHealth {

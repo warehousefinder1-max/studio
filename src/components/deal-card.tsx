@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { calculateHealth } from '@/lib/diagnostics';
 import { Deal, dealNotes, dealStages } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign } from 'lucide-react';
+import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign, Contact, Mail, Phone, Save } from 'lucide-react';
 import { SuggestedOutreach } from './suggested-outreach';
 import {
   Select,
@@ -21,6 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from './ui/input';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface DealCardProps {
   deal: Deal;
@@ -28,7 +31,13 @@ interface DealCardProps {
 }
 
 export function DealCard({ deal, onUpdate }: DealCardProps) {
+  const [isFlipped, setIsFlipped] = useState(false);
   const health = calculateHealth(deal);
+  const { toast } = useToast();
+
+  const [contactName, setContactName] = useState(deal.contactName || '');
+  const [contactEmail, setContactEmail] = useState(deal.contactEmail || '');
+  const [contactNumber, setContactNumber] = useState(deal.contactNumber || '');
 
   const badgeClassMap = {
     red: 'bg-status-red/10 text-status-red border-status-red/20',
@@ -56,108 +65,174 @@ export function DealCard({ deal, onUpdate }: DealCardProps) {
     }
   };
 
+  const handleSaveContact = () => {
+    onUpdate(deal.Deal_ID, {
+        contactName,
+        contactEmail,
+        contactNumber,
+    });
+    toast({ title: 'Contact info saved!' });
+    setIsFlipped(false);
+  };
+
+  const cardVariants = {
+    front: { rotateY: 0 },
+    back: { rotateY: 180 },
+  };
+
   return (
-    <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300 bg-card border-border">
-      <CardHeader>
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="font-headline text-lg mb-1">{deal.Property_Client}</CardTitle>
-            <p className="text-sm text-muted-foreground flex items-center gap-2"><User size={14}/> {deal.Broker_Name}</p>
-          </div>
-          <Badge variant="outline" className={cn('capitalize font-bold', badgeClassMap[health.color])}>
-            {health.diagnosis}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="flex-grow space-y-4">
-        <div className="space-y-1">
-          <Label htmlFor={`deal-stage-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Deal Stage</Label>
-          <Select onValueChange={handleSelectChange('Stage')} defaultValue={deal.Stage}>
-            <SelectTrigger id={`deal-stage-${deal.Deal_ID}`} className="h-9">
-              <SelectValue placeholder="Select stage" />
-            </SelectTrigger>
-            <SelectContent>
-              {dealStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor={`deal-notes-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><StickyNote size={14}/> Deal Notes</Label>
-           <Select onValueChange={handleSelectChange('Status')} defaultValue={deal.Status}>
-            <SelectTrigger id={`deal-notes-${deal.Deal_ID}`} className="h-9">
-              <SelectValue placeholder="Select note" />
-            </SelectTrigger>
-            <SelectContent>
-              {dealNotes.map(note => <SelectItem key={note} value={note}>{note}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-            <Label htmlFor={`closeddate-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Closed Date</Label>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button
-                        variant={"outline"}
-                        className={cn(
-                            "w-full justify-start text-left font-normal h-9",
-                            !deal.ClosedDate && "text-muted-foreground"
-                        )}
-                    >
-                        {deal.ClosedDate ? format(new Date(deal.ClosedDate), "PPP") : <span>Pick a date</span>}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                    <Calendar
-                        mode="single"
-                        selected={deal.ClosedDate ? new Date(deal.ClosedDate) : undefined}
-                        onSelect={handleDateChange}
-                        initialFocus
-                    />
-                </PopoverContent>
-            </Popover>
-        </div>
-        <div className="text-sm text-muted-foreground pt-2 border-t">
-          <div className="space-y-2">
-            <div>
-              <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Est. Commission</Label>
-              <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
-                  <Input
-                      id={`commission-${deal.Deal_ID}`}
-                      type="number"
-                      value={deal.Est_Commission_ZAR}
-                      onChange={handleCommissionChange('Est_Commission_ZAR')}
-                      className="h-9 pl-7"
-                      />
-              </div>
+    <div className="perspective-1000 w-full h-[580px]">
+         <motion.div
+            className="relative w-full h-full"
+            style={{ transformStyle: 'preserve-3d' }}
+            initial={false}
+            animate={isFlipped ? 'back' : 'front'}
+            variants={cardVariants}
+            transition={{ duration: 0.6 }}
+        >
+            {/* Front of the card */}
+            <div className="absolute w-full h-full" style={{ backfaceVisibility: 'hidden' }}>
+                <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300 bg-card border-border">
+                    <CardHeader>
+                        <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="font-headline text-lg mb-1">{deal.Property_Client}</CardTitle>
+                            <p className="text-sm text-muted-foreground flex items-center gap-2"><User size={14}/> {deal.Broker_Name}</p>
+                        </div>
+                        <Badge variant="outline" className={cn('capitalize font-bold', badgeClassMap[health.color])}>
+                            {health.diagnosis}
+                        </Badge>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-4">
+                        <div className="space-y-1">
+                        <Label htmlFor={`deal-stage-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Deal Stage</Label>
+                        <Select onValueChange={handleSelectChange('Stage')} defaultValue={deal.Stage}>
+                            <SelectTrigger id={`deal-stage-${deal.Deal_ID}`} className="h-9">
+                            <SelectValue placeholder="Select stage" />
+                            </SelectTrigger>
+                            <SelectContent>
+                            {dealStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        </div>
+                        <div className="space-y-1">
+                        <Label htmlFor={`deal-notes-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><StickyNote size={14}/> Deal Notes</Label>
+                        <Select onValueChange={handleSelectChange('Status')} defaultValue={deal.Status}>
+                            <SelectTrigger id={`deal-notes-${deal.Deal_ID}`} className="h-9">
+                            <SelectValue placeholder="Select note" />
+                            </SelectTrigger>
+                            <SelectContent>
+                            {dealNotes.map(note => <SelectItem key={note} value={note}>{note}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        </div>
+                        <div>
+                            <Label htmlFor={`closeddate-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Closed Date</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal h-9",
+                                            !deal.ClosedDate && "text-muted-foreground"
+                                        )}
+                                    >
+                                        {deal.ClosedDate ? format(new Date(deal.ClosedDate), "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                        mode="single"
+                                        selected={deal.ClosedDate ? new Date(deal.ClosedDate) : undefined}
+                                        onSelect={handleDateChange}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        <div className="text-sm text-muted-foreground pt-2 border-t">
+                        <div className="space-y-2">
+                            <div>
+                            <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Est. Commission</Label>
+                            <div className="relative">
+                                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
+                                <Input
+                                    id={`commission-${deal.Deal_ID}`}
+                                    type="number"
+                                    value={deal.Est_Commission_ZAR}
+                                    onChange={handleCommissionChange('Est_Commission_ZAR')}
+                                    className="h-9 pl-7"
+                                    />
+                            </div>
+                            </div>
+                            <div>
+                            <Label htmlFor={`commission-parked-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Commission Parked</Label>
+                            <div className="relative">
+                                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
+                                <Input
+                                    id={`commission-parked-${deal.Deal_ID}`}
+                                    type="number"
+                                    value={deal.Commission_Parked || ''}
+                                    onChange={handleCommissionChange('Commission_Parked')}
+                                    placeholder="0"
+                                    className="h-9 pl-7"
+                                    />
+                            </div>
+                            </div>
+                        </div>
+                        <p className="flex justify-between items-center mt-2">
+                            <span className="font-medium flex items-center gap-1">Date Created:</span>
+                            <span>{format(new Date(deal.Date_Created), "PPP")}</span>
+                        </p>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="bg-muted/50 p-4 rounded-b-lg mt-auto">
+                        <div className="flex justify-between items-center w-full">
+                            <p className="font-bold text-sm text-foreground">{health.prescription}</p>
+                            <div className='flex gap-2'>
+                                {health.diagnosis === 'Ghost' && <SuggestedOutreach deal={deal} health={health} />}
+                                <Button size="sm" variant="outline" onClick={() => setIsFlipped(true)}>
+                                    <Contact className="mr-2 h-4 w-4"/> Contact
+                                </Button>
+                            </div>
+                        </div>
+                    </CardFooter>
+                </Card>
             </div>
-            <div>
-              <Label htmlFor={`commission-parked-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Commission Parked</Label>
-              <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
-                  <Input
-                      id={`commission-parked-${deal.Deal_ID}`}
-                      type="number"
-                      value={deal.Commission_Parked || ''}
-                      onChange={handleCommissionChange('Commission_Parked')}
-                      placeholder="0"
-                      className="h-9 pl-7"
-                      />
-              </div>
+            
+            {/* Back of the card */}
+            <div className="absolute w-full h-full" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                <Card className="flex flex-col h-full bg-card border-border">
+                    <CardHeader>
+                        <div className="flex justify-between items-center">
+                            <CardTitle className="font-headline text-lg">Contact Details</CardTitle>
+                            <Button variant="ghost" size="sm" onClick={() => setIsFlipped(false)}>Back to Deal</Button>
+                        </div>
+                         <p className="text-sm text-muted-foreground">{deal.Property_Client}</p>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-4">
+                        <div className="space-y-1">
+                            <Label htmlFor={`contact-name-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><User size={14}/> Contact Name</Label>
+                            <Input id={`contact-name-${deal.Deal_ID}`} value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Jane Doe"/>
+                        </div>
+                        <div className="space-y-1">
+                             <Label htmlFor={`contact-email-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Mail size={14}/> Email Address</Label>
+                            <Input id={`contact-email-${deal.Deal_ID}`} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="e.g. jane.doe@example.com" />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor={`contact-number-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Phone size={14}/> Phone Number</Label>
+                            <Input id={`contact-number-${deal.Deal_ID}`} type="tel" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} placeholder="e.g. +27 82 123 4567" />
+                        </div>
+                    </CardContent>
+                    <CardFooter className="bg-muted/50 p-4 rounded-b-lg mt-auto">
+                        <Button className="w-full" onClick={handleSaveContact}>
+                            <Save className="mr-2 h-4 w-4" /> Save Contact
+                        </Button>
+                    </CardFooter>
+                </Card>
             </div>
-          </div>
-           <p className="flex justify-between items-center mt-2">
-             <span className="font-medium flex items-center gap-1">Date Created:</span>
-             <span>{format(new Date(deal.Date_Created), "PPP")}</span>
-           </p>
-        </div>
-      </CardContent>
-      <CardFooter className="bg-muted/50 p-4 rounded-b-lg mt-auto">
-        <div className="flex justify-between items-center w-full">
-            <p className="font-bold text-sm text-foreground">{health.prescription}</p>
-            {health.diagnosis === 'Ghost' && <SuggestedOutreach deal={deal} health={health} />}
-        </div>
-      </CardFooter>
-    </Card>
+        </motion.div>
+    </div>
   );
 }
