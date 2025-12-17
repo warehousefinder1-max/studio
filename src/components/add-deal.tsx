@@ -50,7 +50,11 @@ type AddDealFormData = z.infer<typeof addDealSchema>;
 export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [allBrokers, setAllBrokers] = useState(brokers);
+  const [allBrokers, setAllBrokers] = useState<string[]>(brokers);
+
+  React.useEffect(() => {
+    setAllBrokers(brokers);
+  }, [brokers]);
 
   const { register, handleSubmit, control, reset, setValue, watch, formState: { errors } } = useForm<AddDealFormData>({
     resolver: zodResolver(addDealSchema),
@@ -68,9 +72,6 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
 
   const onSubmit = (data: AddDealFormData) => {
     onAddDeal(data);
-    if (!brokers.includes(data.Broker_Name)) {
-        setAllBrokers(current => [...current, data.Broker_Name].sort());
-    }
     reset();
     setIsOpen(false);
   };
@@ -117,14 +118,14 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                         <CommandInput 
                           placeholder="Search or add broker..."
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' && e.currentTarget.value && !allBrokers.find(b => b.toLowerCase() === e.currentTarget.value.toLowerCase())) {
+                            if (e.key === 'Enter' && e.currentTarget.value) {
+                                e.preventDefault();
                                 const newBroker = e.currentTarget.value;
-                                setValue("Broker_Name", newBroker, { shouldValidate: true });
                                 if (!allBrokers.find(b => b.toLowerCase() === newBroker.toLowerCase())) {
                                   setAllBrokers(prev => [...prev, newBroker].sort());
                                 }
+                                setValue("Broker_Name", newBroker, { shouldValidate: true });
                                 setPopoverOpen(false);
-                                e.preventDefault();
                             }
                           }}
                         />
@@ -137,7 +138,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                                     value={broker}
                                     onSelect={(currentValue) => {
                                         const brokerValue = allBrokers.find(b => b.toLowerCase() === currentValue.toLowerCase()) || '';
-                                        setValue("Broker_Name", currentValue === selectedBroker.toLowerCase() ? "" : brokerValue, { shouldValidate: true })
+                                        setValue("Broker_Name", currentValue === (selectedBroker || "").toLowerCase() ? "" : brokerValue, { shouldValidate: true })
                                         setPopoverOpen(false)
                                     }}
                                 >
