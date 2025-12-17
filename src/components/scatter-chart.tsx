@@ -202,7 +202,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             {/* Standard Average Lines */}
             <ReferenceLine y={yAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3" />
             <ReferenceLine x={xAverage} stroke="hsl(var(--foreground))" strokeDasharray="3 3">
-                <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideBottomRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
+                <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
             </ReferenceLine>
 
             <Scatter data={data} fill="fill"/>
