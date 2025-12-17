@@ -13,7 +13,7 @@ import {
   ReferenceArea,
   ReferenceLine,
   Label,
-  LabelList
+  Legend,
 } from 'recharts';
 import {
   Card,
@@ -22,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { subYears } from 'date-fns';
+import { ChartConfig, ChartContainer } from '@/components/ui/chart';
 
 interface ConcludedScatterChartProps {
   deals: (Deal & { velocity: number })[];
@@ -50,7 +50,7 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 };
 
 export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
-  const { data, xDomain, yDomain, xMid, yMid } = useMemo(() => {
+  const { data, xDomain, yDomain, xMid, yMid, brokerColors, chartConfig } = useMemo(() => {
     const concludedDeals = deals.filter(d => d.Stage === 'Deal Concluded');
     const allBrokers = Array.from(new Set(deals.map(d => d.Broker_Name)));
 
@@ -69,15 +69,37 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
       broker.dealCount += 1;
       brokerData.set(deal.Broker_Name, broker);
     });
+    
+    const colors = [
+        "hsl(var(--chart-1))",
+        "hsl(var(--chart-2))",
+        "hsl(var(--chart-3))",
+        "hsl(var(--chart-4))",
+        "hsl(var(--chart-5))",
+        "#8884d8", "#82ca9d", "#ffc658", "#ff7300", "#c41c33",
+        "#00C49F", "#FFBB28", "#FF8042", "#0088FE", "#AF19FF"
+    ];
+    const brokerColors: {[key: string]: string} = {};
+    const chartConfig: ChartConfig = {};
+
+    allBrokers.forEach((broker, index) => {
+        const color = colors[index % colors.length];
+        brokerColors[broker] = color;
+        chartConfig[broker] = {
+            label: broker,
+            color: color,
+        }
+    });
 
     const aggregatedData = Array.from(brokerData.entries()).map(([brokerName, totals]) => ({
       brokerName,
       avgCommission: totals.dealCount > 0 ? totals.totalCommission / totals.dealCount : 0,
       avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
+      fill: brokerColors[brokerName]
     }));
     
     if (aggregatedData.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000 };
+      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, brokerColors: {}, chartConfig: {} };
     }
 
     const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
@@ -97,22 +119,10 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
       yDomain: [0, Math.ceil(yMax * 1.1)],
       xMid,
       yMid,
+      brokerColors,
+      chartConfig,
     };
   }, [deals]);
-
-  const getQuadrantColor = (x: number, y: number, xMid: number, yMid: number) => {
-    if (x <= xMid && y >= yMid) return 'hsl(var(--status-green))'; // Efficient Earners
-    if (x > xMid && y >= yMid) return 'hsl(var(--status-yellow))'; // High-Value Grinders
-    if (x <= xMid && y < yMid) return 'hsl(var(--status-orange))'; // Quick Wins
-    return 'hsl(var(--status-red))'; // Low & Slow
-  };
-  
-  const coloredData = useMemo(() => {
-      return data.map(d => ({
-        ...d,
-        fill: getQuadrantColor(d.avgVelocity, d.avgCommission, xMid, yMid)
-      }));
-    }, [data, xMid, yMid]);
 
   return (
     <Card className="w-full h-full">
@@ -123,7 +133,7 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={600}>
+        <ChartContainer config={chartConfig} className="w-full h-[600px]">
           <RechartsScatterChart
             margin={{
               top: 20,
@@ -161,10 +171,10 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
             
             <ReferenceLine y={yMid} stroke="hsl(var(--foreground))" strokeDasharray="3 3" />
             <ReferenceLine x={xMid} stroke="hsl(var(--foreground))" strokeDasharray="3 3" />
+            
+            <Legend />
 
-            <Scatter name="Brokers" data={coloredData} fill="fill">
-                <LabelList dataKey="brokerName" position="bottom" offset={8} className="fill-foreground font-medium text-xs" />
-            </Scatter>
+            <Scatter name="Brokers" data={data} fill="fill" />
             
             <Label value="Efficient Earners" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Efficient Earners</text>} />
             <Label value="High-Value Grinders" position="insideTopRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">High-Value Grinders</text>} />
@@ -172,7 +182,7 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
             <Label value="Low & Slow" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Low & Slow</text>} />
 
           </RechartsScatterChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   );

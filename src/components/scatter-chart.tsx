@@ -13,7 +13,7 @@ import {
   ReferenceArea,
   ReferenceLine,
   Label,
-  LabelList
+  Legend,
 } from 'recharts';
 import {
   Card,
@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { ChartConfig, ChartContainer } from '@/components/ui/chart';
 import { subYears } from 'date-fns';
 
 interface ScatterChartProps {
@@ -50,29 +51,56 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 };
 
 export function ScatterChart({ deals }: ScatterChartProps) {
-  const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage } = useMemo(() => {
+  const { data, xDomain, yDomain, xMid, yMid, xAverage, yAverage, chartConfig } = useMemo(() => {
     const brokerData: Map<string, { totalCommission: number, totalVelocity: number, dealCount: number }> = new Map();
 
     const activeDeals = deals.filter(deal => deal.Stage !== 'Deal Concluded');
+    const allBrokers = Array.from(new Set(deals.map(d => d.Broker_Name)));
+
+    allBrokers.forEach(broker => {
+        brokerData.set(broker, { totalCommission: 0, totalVelocity: 0, dealCount: 0 });
+    });
 
     activeDeals.forEach(deal => {
       if (deal.velocity === undefined) return;
 
-      const broker = brokerData.get(deal.Broker_Name) || { totalCommission: 0, totalVelocity: 0, dealCount: 0 };
+      const broker = brokerData.get(deal.Broker_Name)!;
       broker.totalCommission += deal.Est_Commission_ZAR;
       broker.totalVelocity += deal.velocity;
       broker.dealCount += 1;
       brokerData.set(deal.Broker_Name, broker);
     });
 
+    const colors = [
+        "hsl(var(--chart-1))",
+        "hsl(var(--chart-2))",
+        "hsl(var(--chart-3))",
+        "hsl(var(--chart-4))",
+        "hsl(var(--chart-5))",
+        "#8884d8", "#82ca9d", "#ffc658", "#ff7300", "#c41c33",
+        "#00C49F", "#FFBB28", "#FF8042", "#0088FE", "#AF19FF"
+    ];
+    const brokerColors: {[key: string]: string} = {};
+    const chartConfig: ChartConfig = {};
+
+    allBrokers.forEach((broker, index) => {
+        const color = colors[index % colors.length];
+        brokerColors[broker] = color;
+        chartConfig[broker] = {
+            label: broker,
+            color: color,
+        }
+    });
+
     const aggregatedData = Array.from(brokerData.entries()).map(([brokerName, totals]) => ({
       brokerName,
       avgCommission: totals.dealCount > 0 ? totals.totalCommission / totals.dealCount : 0,
       avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
+      fill: brokerColors[brokerName]
     }));
     
     if (aggregatedData.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000 };
+      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000, chartConfig: {} };
     }
 
     const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
@@ -103,22 +131,9 @@ export function ScatterChart({ deals }: ScatterChartProps) {
       yMid,
       xAverage,
       yAverage,
+      chartConfig
     };
   }, [deals]);
-
-  const getQuadrantColor = (x: number, y: number, xMid: number, yMid: number) => {
-    if (x > xMid && y > yMid) return 'hsl(var(--status-green))'; // Stars (High Margin, High Velocity -> low days)
-    if (x <= xMid && y > yMid) return 'hsl(var(--status-yellow))'; // Hidden Gems (High Margin, Low Velocity)
-    if (x > xMid && y <= yMid) return 'hsl(var(--status-orange))'; // Traffic Drivers (Low Margin, High Velocity)
-    return 'hsl(var(--status-red))'; // Dead Weight (Low Margin, Low Velocity)
-  };
-  
-  const coloredData = useMemo(() => {
-      return data.map(d => ({
-        ...d,
-        fill: getQuadrantColor(d.avgVelocity, d.avgCommission, xMid, yMid)
-      }));
-    }, [data, xMid, yMid]);
 
   return (
     <Card className="w-full h-full">
@@ -129,7 +144,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={600}>
+        <ChartContainer config={chartConfig} className="w-full h-[600px]">
           <RechartsScatterChart
             margin={{
               top: 20,
@@ -181,9 +196,9 @@ export function ScatterChart({ deals }: ScatterChartProps) {
                <Label value={`Avg. Velocity: ${Math.round(xAverage)}d`} angle={-90} position="insideTopRight" fill="hsl(var(--foreground))" fontSize={12} offset={10} />
             </ReferenceLine>
 
-            <Scatter name="Brokers" data={coloredData} fill="fill">
-                <LabelList dataKey="brokerName" position="bottom" offset={8} className="fill-foreground font-medium text-xs" />
-            </Scatter>
+            <Legend />
+
+            <Scatter name="Brokers" data={data} fill="fill"/>
 
             {/* Quadrant Labels */}
             <Label value="Hidden Gems" position="insideTopLeft" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid / 2} y={yDomain[1] * 0.9} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Hidden Gems</text>} />
@@ -192,7 +207,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
             <Label value="Traffic Drivers" position="insideBottomRight" offset={25} fill="hsl(var(--foreground))" style={{fontSize: '16px', fontWeight: 'bold'}} content={() => <text x={xMid + (xDomain[1] - xMid)/2} y={yMid / 2} textAnchor="middle" dominantBaseline="middle" className="fill-foreground font-bold text-lg opacity-40">Traffic Drivers</text>} />
 
           </RechartsScatterChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   );
