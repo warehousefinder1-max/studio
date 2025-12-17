@@ -19,6 +19,7 @@ import { ScatterChart } from './scatter-chart';
 import { ConcludedScatterChart } from './concluded-scatter-chart';
 import { differenceInDays, subYears } from 'date-fns';
 import { AddDeal } from './add-deal';
+import { Scorecard } from './scorecard';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
 
@@ -220,6 +221,7 @@ export function Dashboard() {
                 </SelectContent>
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
+              <Scorecard />
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
