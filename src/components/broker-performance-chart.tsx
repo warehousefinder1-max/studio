@@ -26,7 +26,8 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
   const { 
     totalPipelineData, 
     concludedDealsData, 
-    lostAndOnHoldDealsData, 
+    lostAndOnHoldDealsData,
+    closingRatioData,
     totalPipelineValue, 
     totalConcludedValue, 
     totalLostDeals,
@@ -78,6 +79,14 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
 
     });
 
+    const closingRatioData = Array.from(brokerSet).map(broker => {
+        const pipeline = pipelineMap.get(broker) || 0;
+        const concluded = concludedMap.get(broker) || 0;
+        const total = pipeline + concluded;
+        const ratio = total > 0 ? (concluded / total) * 100 : 0;
+        return { name: broker, value: ratio };
+    }).sort((a, b) => b.value - a.value);
+
     const formatCurrencyData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
@@ -90,6 +99,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       totalPipelineData: formatCurrencyData(pipelineMap),
       concludedDealsData: formatCurrencyData(concludedMap),
       lostAndOnHoldDealsData: formatStatusData(statusMap),
+      closingRatioData,
       totalPipelineValue: totalPipeline,
       totalConcludedValue: totalConcluded,
       totalLostDeals: totalLost,
@@ -166,6 +176,61 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         </CardContent>
     </Card>
   )
+
+  const renderPercentageBarChart = (title: string, description: string, data: {name: string, value: number}[]) => (
+    <Card className="w-full">
+        <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ChartContainer config={chartConfig} className="h-[500px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                        <XAxis
+                            type="number"
+                            domain={[0, 100]}
+                            tickFormatter={(value) => `${value}%`}
+                            axisLine={false}
+                            tickLine={false}
+                        />
+                        <YAxis
+                            dataKey="name"
+                            type="category"
+                            tickLine={false}
+                            axisLine={false}
+                            width={120}
+                        />
+                        <Tooltip
+                            cursor={{ fill: 'hsl(var(--muted))' }}
+                            content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                    return (
+                                        <div className="p-2 bg-background border rounded-lg shadow-sm">
+                                            <p className="font-bold">{`${payload[0].payload.name}`}</p>
+                                            <p className="text-primary">{`Ratio: ${Math.round(payload[0].value as number)}%`}</p>
+                                        </div>
+                                    );
+                                }
+                                return null;
+                            }}
+                        />
+                        <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
+                            <LabelList
+                                dataKey="value"
+                                position="right"
+                                offset={10}
+                                formatter={(value: number) => `${Math.round(value)}%`}
+                                className="fill-foreground font-medium"
+                            />
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            </ChartContainer>
+        </CardContent>
+    </Card>
+  );
 
   const renderStatusStackedBarChart = (title: string, description: string, data: {name: string, lost: number, onHold: number}[]) => (
     <Card className="w-full">
@@ -244,6 +309,11 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             "Broker Deals Concluded (Invoiced)",
             `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)}`,
             concludedDealsData
+        )}
+        {renderPercentageBarChart(
+            "Broker Closing Ratio",
+            "Ratio of concluded deal value to total pipeline value (active + concluded).",
+            closingRatioData
         )}
         {renderStatusStackedBarChart(
             "Lost & On Hold Deals per Broker",
