@@ -35,8 +35,13 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps) {
-  const chartData = useMemo(() => {
+  const { chartData, companyWideVelocity } = useMemo(() => {
     const monthlyData: { [key: string]: { opportunities: number; concluded: number; totalValue: number; totalCycle: number, month: string } } = {};
+
+    let totalOpportunities = 0;
+    let totalConcluded = 0;
+    let totalConcludedValue = 0;
+    let totalCycleLength = 0;
 
     deals.forEach(deal => {
       const date = parseISO(deal.Date_Created);
@@ -54,15 +59,26 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
       
       const month = monthlyData[monthKey];
       month.opportunities += 1;
+      totalOpportunities += 1;
 
       if (deal.Stage === 'Deal Concluded' && deal.velocity) {
         month.concluded += 1;
         month.totalValue += deal.Est_Commission_ZAR;
         month.totalCycle += deal.velocity;
+
+        totalConcluded += 1;
+        totalConcludedValue += deal.Est_Commission_ZAR;
+        totalCycleLength += deal.velocity;
       }
     });
 
-    return Object.values(monthlyData)
+    const overallWinRate = totalOpportunities > 0 ? (totalConcluded / totalOpportunities) : 0;
+    const overallAvgValue = totalConcluded > 0 ? totalConcludedValue / totalConcluded : 0;
+    const overallCycleLength = totalConcluded > 0 ? totalCycleLength / totalConcluded : 0;
+    
+    const companyWideVelocity = overallCycleLength > 0 ? (totalOpportunities * overallAvgValue * overallWinRate) / overallCycleLength : 0;
+
+    const processedChartData = Object.values(monthlyData)
       .map(month => {
         const winRate = month.opportunities > 0 ? (month.concluded / month.opportunities) * 100 : 0;
         const avgValue = month.concluded > 0 ? month.totalValue / month.concluded : 0;
@@ -77,14 +93,27 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
         };
       })
       .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
+    
+    return { chartData: processedChartData, companyWideVelocity };
 
   }, [deals]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sales Velocity Pulse</CardTitle>
-        <CardDescription>Monthly Win Rate and Average Cycle Length.</CardDescription>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>Sales Velocity Pulse</CardTitle>
+                <CardDescription>Monthly Win Rate and Average Cycle Length.</CardDescription>
+            </div>
+            <div className="text-right">
+                <p className="text-sm text-muted-foreground">Avg. Sales Velocity</p>
+                <p className="text-2xl font-bold text-primary">
+                    {new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(companyWideVelocity)}
+                    <span className="text-sm font-normal text-muted-foreground">/day</span>
+                </p>
+            </div>
+        </div>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-[400px] w-full">
