@@ -46,9 +46,13 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
     let totalConcludedCount = 0;
     let totalCycleLength = 0;
 
+    const wonDealStatuses: (string | undefined)[] = ['Deal Concluded', 'Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa', 'Awaiting commission payment'];
+
     deals.forEach(deal => {
-      const date = parseISO(deal.Date_Created);
-      const monthKey = format(startOfMonth(date), 'yyyy-MM');
+      const isConcluded = wonDealStatuses.includes(deal.Stage) || wonDealStatuses.includes(deal.Status);
+      const dateToUse = isConcluded && deal.ClosedDate ? parseISO(deal.ClosedDate) : parseISO(deal.Date_Created);
+      
+      const monthKey = format(startOfMonth(dateToUse), 'yyyy-MM');
 
       if (!monthlyData[monthKey]) {
         monthlyData[monthKey] = {
@@ -58,13 +62,13 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
           concludedValue: 0,
           concludedCount: 0,
           totalCycle: 0,
-          month: format(startOfMonth(date), 'MMM yyyy'),
+          month: format(startOfMonth(dateToUse), 'MMM yyyy'),
         };
       }
       
       const month = monthlyData[monthKey];
       
-      if (deal.Stage === 'Deal Concluded' && deal.velocity) {
+      if (isConcluded && deal.velocity) {
         month.concludedValue += deal.Est_Commission_ZAR;
         month.concludedCount += 1;
         month.totalCycle += deal.velocity;
@@ -72,7 +76,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
         totalConcludedValue += deal.Est_Commission_ZAR;
         totalConcludedCount += 1;
         totalCycleLength += deal.velocity;
-      } else if (deal.velocity) {
+      } else if (deal.velocity) { // This is an open/pipeline deal
         month.pipelineValue += deal.Est_Commission_ZAR;
         month.pipelineCount += 1;
         month.totalPipelineAge += deal.velocity;
@@ -84,7 +88,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
-        const avgCycleConcluded = month.concludedCount > 0 ? month.totalCycle / month.concluded : 0;
+        const avgCycleConcluded = month.concludedCount > 0 ? month.totalCycle / month.concludedCount : 0;
         const concludedVelocity = avgCycleConcluded > 0 ? month.concludedValue / avgCycleConcluded : 0;
         
         const avgAgePipeline = month.pipelineCount > 0 ? month.totalPipelineAge / month.pipelineCount : 0;
