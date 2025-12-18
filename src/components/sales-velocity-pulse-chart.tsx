@@ -20,27 +20,30 @@ interface SalesVelocityPulseChartProps {
 }
 
 const chartConfig = {
-  velocity: {
-    label: 'Sales Velocity',
-    color: 'hsl(var(--primary))',
+  pipelineVelocity: {
+    label: 'Pipeline Velocity',
+    color: 'hsl(var(--status-orange))',
   },
-  winRate: {
-    label: 'Win Rate',
-    color: 'hsl(var(--chart-2))',
-  },
-  cycleLength: {
-    label: 'Avg. Cycle Length',
-    color: 'hsl(var(--chart-3))',
+  concludedVelocity: {
+    label: 'Concluded Velocity',
+    color: 'hsl(var(--status-green))',
   },
 } satisfies ChartConfig;
 
 export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps) {
   const { chartData, companyWideVelocity } = useMemo(() => {
-    const monthlyData: { [key: string]: { opportunities: number; concluded: number; totalValue: number; totalCycle: number, month: string } } = {};
+    const monthlyData: { [key: string]: { 
+        pipelineValue: number; 
+        pipelineCount: number;
+        totalPipelineAge: number;
+        concludedValue: number; 
+        concludedCount: number; 
+        totalCycle: number; 
+        month: string 
+    } } = {};
 
-    let totalOpportunities = 0;
-    let totalConcluded = 0;
     let totalConcludedValue = 0;
+    let totalConcludedCount = 0;
     let totalCycleLength = 0;
 
     deals.forEach(deal => {
@@ -49,47 +52,48 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
 
       if (!monthlyData[monthKey]) {
         monthlyData[monthKey] = {
-          opportunities: 0,
-          concluded: 0,
-          totalValue: 0,
+          pipelineValue: 0,
+          pipelineCount: 0,
+          totalPipelineAge: 0,
+          concludedValue: 0,
+          concludedCount: 0,
           totalCycle: 0,
           month: format(startOfMonth(date), 'MMM yyyy'),
         };
       }
       
       const month = monthlyData[monthKey];
-      month.opportunities += 1;
-      totalOpportunities += 1;
-
+      
       if (deal.Stage === 'Deal Concluded' && deal.velocity) {
-        month.concluded += 1;
-        month.totalValue += deal.Est_Commission_ZAR;
+        month.concludedValue += deal.Est_Commission_ZAR;
+        month.concludedCount += 1;
         month.totalCycle += deal.velocity;
 
-        totalConcluded += 1;
         totalConcludedValue += deal.Est_Commission_ZAR;
+        totalConcludedCount += 1;
         totalCycleLength += deal.velocity;
+      } else if (deal.velocity) {
+        month.pipelineValue += deal.Est_Commission_ZAR;
+        month.pipelineCount += 1;
+        month.totalPipelineAge += deal.velocity;
       }
     });
 
-    const overallWinRate = totalOpportunities > 0 ? (totalConcluded / totalOpportunities) : 0;
-    const overallAvgValue = totalConcluded > 0 ? totalConcludedValue / totalConcluded : 0;
-    const overallCycleLength = totalConcluded > 0 ? totalCycleLength / totalConcluded : 0;
-    
-    const companyWideVelocity = overallCycleLength > 0 ? (totalOpportunities * overallAvgValue * overallWinRate) / overallCycleLength : 0;
+    const overallAvgCycleLength = totalConcludedCount > 0 ? totalCycleLength / totalConcludedCount : 0;
+    const companyWideVelocity = overallAvgCycleLength > 0 ? totalConcludedValue / overallAvgCycleLength : 0;
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
-        const winRate = month.opportunities > 0 ? (month.concluded / month.opportunities) * 100 : 0;
-        const avgValue = month.concluded > 0 ? month.totalValue / month.concluded : 0;
-        const cycleLength = month.concluded > 0 ? month.totalCycle / month.concluded : 0;
-        const velocity = cycleLength > 0 ? (month.opportunities * avgValue * (winRate / 100)) / cycleLength : 0;
+        const avgCycleConcluded = month.concludedCount > 0 ? month.totalCycle / month.concluded : 0;
+        const concludedVelocity = avgCycleConcluded > 0 ? month.concludedValue / avgCycleConcluded : 0;
+        
+        const avgAgePipeline = month.pipelineCount > 0 ? month.totalPipelineAge / month.pipelineCount : 0;
+        const pipelineVelocity = avgAgePipeline > 0 ? month.pipelineValue / avgAgePipeline : 0;
         
         return {
           month: month.month,
-          velocity,
-          winRate,
-          cycleLength,
+          pipelineVelocity,
+          concludedVelocity,
         };
       })
       .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
@@ -98,18 +102,20 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
 
   }, [deals]);
 
+  const formatCurrency = (value: number) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', notation: 'compact', compactDisplay: 'short' }).format(value);
+
   return (
     <Card>
       <CardHeader>
         <div className="flex justify-between items-start">
             <div>
                 <CardTitle>Sales Velocity Pulse</CardTitle>
-                <CardDescription>Monthly Win Rate and Average Cycle Length.</CardDescription>
+                <CardDescription>Monthly velocity for pipeline vs. concluded deals.</CardDescription>
             </div>
             <div className="text-right">
-                <p className="text-sm text-muted-foreground">Avg. Sales Velocity</p>
+                <p className="text-sm text-muted-foreground">Avg. Concluded Velocity</p>
                 <p className="text-2xl font-bold text-primary">
-                    {new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(companyWideVelocity)}
+                    {formatCurrency(companyWideVelocity)}
                     <span className="text-sm font-normal text-muted-foreground">/day</span>
                 </p>
             </div>
@@ -121,19 +127,18 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
             <ComposedChart data={chartData} margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
-              <YAxis yAxisId="left" hide={true} />
-              <YAxis yAxisId="right" orientation="right" tickFormatter={(value) => (value > 100 ? `${Math.round(value)}d` : `${Math.round(value)}%`)} />
+              <YAxis tickFormatter={(value) => formatCurrency(value as number)} />
               <Tooltip
                 content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                         return (
                         <div className="p-2 bg-background border rounded-lg shadow-sm">
                             <p className="font-bold">{label}</p>
-                            <p style={{ color: chartConfig.winRate.color }}>
-                                Win Rate: {Math.round(payload.find(p => p.dataKey === 'winRate')?.value as number || 0)}%
+                            <p style={{ color: chartConfig.pipelineVelocity.color }}>
+                                Pipeline Velocity: {formatCurrency(payload.find(p => p.dataKey === 'pipelineVelocity')?.value as number || 0)}/day
                             </p>
-                             <p style={{ color: chartConfig.cycleLength.color }}>
-                                Avg. Cycle: {Math.round(payload.find(p => p.dataKey === 'cycleLength')?.value as number || 0)} days
+                             <p style={{ color: chartConfig.concludedVelocity.color }}>
+                                Concluded Velocity: {formatCurrency(payload.find(p => p.dataKey === 'concludedVelocity')?.value as number || 0)}/day
                             </p>
                         </div>
                         );
@@ -142,8 +147,8 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
                 }}
               />
               <Legend />
-              <Line type="monotone" dataKey="winRate" yAxisId="right" stroke={chartConfig.winRate.color} strokeWidth={2} name="Win Rate (%)" />
-              <Line type="monotone" dataKey="cycleLength" yAxisId="right" stroke={chartConfig.cycleLength.color} strokeWidth={2} name="Avg. Cycle (Days)" />
+              <Line type="monotone" dataKey="pipelineVelocity" stroke={chartConfig.pipelineVelocity.color} strokeWidth={2} name="Pipeline Velocity" />
+              <Line type="monotone" dataKey="concludedVelocity" stroke={chartConfig.concludedVelocity.color} strokeWidth={2} name="Concluded Velocity" />
             </ComposedChart>
           </ResponsiveContainer>
         </ChartContainer>
