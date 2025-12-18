@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { mergeDeals, parseCsv, exportToCsv, exportContactsToCsv } from '@/lib/csv';
+import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud } from 'lucide-react';
+import { FileQuestion, UploadCloud, Contact } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -20,7 +20,8 @@ import { ConcludedScatterChart } from './concluded-scatter-chart';
 import { differenceInDays, subYears } from 'date-fns';
 import { AddDeal } from './add-deal';
 import { Scorecard } from './scorecard';
-import { Button } from './ui/button';
+import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
+import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 
 export type ViewType = 'cards' | 'graph' | 'scatter';
 
@@ -118,25 +119,10 @@ export function Dashboard() {
         ClosedDate: null,
     };
     
-    // This is a bit of a hack to ensure the new brokers are reflected everywhere.
-    // A better solution would involve a centralized state management for brokers.
-    const allKnownBrokers = new Set(deals.map(d => d.Broker_Name));
-    updatedBrokers.forEach(b => allKnownBrokers.add(b));
-
-    const placeholderDealsForNewBrokers = Array.from(allKnownBrokers)
-        .filter(b => !deals.some(d => d.Broker_Name === b))
-         .map(b => ({
-            Broker_Name: b,
-            Deal_ID: `placeholder-${Date.now()}-${Math.random()}`,
-            Property_Client: 'N/A',
-            Stage: 'Warm Lead',
-            Status: 'Sourcing new premises',
-            Est_Commission_ZAR: 0,
-            Date_Created: new Date().toISOString(),
-            ClosedDate: null,
-        }));
+    const currentBrokers = new Set(deals.map(d => d.Broker_Name));
+    updatedBrokers.forEach(b => currentBrokers.add(b));
     
-    setDeals(currentDeals => [...currentDeals, dealWithId, ...placeholderDealsForNewBrokers]);
+    setDeals(currentDeals => [...currentDeals, dealWithId]);
 
     toast({
         title: 'Deal Added',
@@ -216,7 +202,13 @@ export function Dashboard() {
           </div>
         );
       case 'graph':
-        return <BrokerPerformanceChart deals={deals} />;
+        return (
+          <div className="space-y-8">
+            <SalesVelocityPulseChart deals={dealsWithVelocity} />
+            <BrokerStageAgingHeatmap deals={dealsWithVelocity} />
+            <BrokerPerformanceChart deals={deals} />
+          </div>
+        );
       case 'scatter':
         return (
           <div className="space-y-8">
