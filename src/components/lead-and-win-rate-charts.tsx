@@ -95,12 +95,14 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
 
   const winRateBySourceData = useMemo(() => {
     const oneYearAgo = subYears(new Date(), 1);
-    const wonStatuses: Deal['Status'][] = ['Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa'];
+    const wonStatuses: Deal['Status'][] = ['Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa', 'Awaiting commission payment'];
     
-    const wonDeals = filteredDeals.filter(d => 
-        new Date(d.Date_Created) >= oneYearAgo &&
-        wonStatuses.includes(d.Status)
-    );
+    const wonDeals = filteredDeals.filter(d => {
+        const isRecent = new Date(d.Date_Created) >= oneYearAgo;
+        const isWonStatus = wonStatuses.includes(d.Status);
+        const isWonStage = d.Stage === 'Deal Concluded';
+        return isRecent && (isWonStatus || isWonStage);
+    });
 
     const sourceCounts = wonDeals.reduce((acc, deal) => {
       const source = deal.leadSource || 'Unknown';
