@@ -28,24 +28,20 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     concludedDealsData, 
     lostAndOnHoldDealsData,
     closingRatioData,
-    dealCountAndValueData,
     totalPipelineValue, 
     totalConcludedValue, 
     totalLostDeals,
     totalOnHoldDeals,
-    totalActiveDeals,
   } = useMemo(() => {
     const pipelineMap = new Map<string, number>();
     const concludedMap = new Map<string, number>();
     const statusMap = new Map<string, { lost: number; onHold: number }>();
-    const dealCountMap = new Map<string, number>();
     const brokerSet = new Set<string>();
 
     let totalPipeline = 0;
     let totalConcluded = 0;
     let totalLost = 0;
     let totalOnHold = 0;
-    let totalActive = 0;
 
     deals.forEach(deal => {
       brokerSet.add(deal.Broker_Name);
@@ -55,7 +51,6 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         pipelineMap.set(broker, 0);
         concludedMap.set(broker, 0);
         statusMap.set(broker, { lost: 0, onHold: 0 });
-        dealCountMap.set(broker, 0);
     });
 
     deals.forEach(deal => {
@@ -63,10 +58,6 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         const pipelineValue = pipelineMap.get(deal.Broker_Name) || 0;
         pipelineMap.set(deal.Broker_Name, pipelineValue + deal.Est_Commission_ZAR);
         totalPipeline += deal.Est_Commission_ZAR;
-
-        const dealCount = dealCountMap.get(deal.Broker_Name) || 0;
-        dealCountMap.set(deal.Broker_Name, dealCount + 1);
-        totalActive += 1;
       }
 
       if (deal.Stage === 'Deal Concluded') {
@@ -100,14 +91,6 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
           
-    const closingRatioOrder = closingRatioData.map(d => d.name);
-    
-    const dealCountAndValueData = Array.from(brokerSet).map(broker => ({
-        name: broker,
-        count: dealCountMap.get(broker) || 0,
-        value: pipelineMap.get(broker) || 0,
-    })).sort((a, b) => closingRatioOrder.indexOf(a.name) - closingRatioOrder.indexOf(b.name));
-
 
     const formatStatusData = (dataMap: Map<string, { lost: number; onHold: number }>) => Array.from(dataMap.entries())
       .map(([name, values]) => ({ name, ...values }))
@@ -118,12 +101,10 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       concludedDealsData: formatCurrencyData(concludedMap),
       lostAndOnHoldDealsData: formatStatusData(statusMap),
       closingRatioData,
-      dealCountAndValueData,
       totalPipelineValue: totalPipeline,
       totalConcludedValue: totalConcluded,
       totalLostDeals: totalLost,
       totalOnHoldDeals: totalOnHold,
-      totalActiveDeals: totalActive,
     };
   }, [deals]);
 
@@ -322,75 +303,6 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     </Card>
   )
 
-  const renderDealCountAndValueChart = (title: string, description: string, data: {name: string, count: number, value: number}[]) => (
-    <Card className="w-full">
-        <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <ChartContainer config={chartConfig} className="h-[500px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} layout="vertical" margin={{ left: 20, right: 40 }} barGap={4}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                        <XAxis
-                            type="number"
-                            axisLine={false}
-                            tickLine={false}
-                            domain={[0, 'dataMax']}
-                            tickFormatter={(value) => `${value}`}
-                            hide
-                        />
-                        <YAxis
-                            yAxisId="left"
-                            dataKey="name"
-                            type="category"
-                            tickLine={false}
-                            axisLine={false}
-                            width={120}
-                        />
-                        <Tooltip
-                            cursor={{ fill: 'hsl(var(--muted))' }}
-                            content={({ active, payload }) => {
-                                if (active && payload && payload.length) {
-                                    const { name, count, value } = payload[0].payload;
-                                    return (
-                                        <div className="p-2 bg-background border rounded-lg shadow-sm">
-                                            <p className="font-bold">{name}</p>
-                                            <p style={{ color: 'hsl(var(--secondary-foreground))' }}>{`Deal Count: ${count}`}</p>
-                                            <p style={{ color: 'hsl(var(--primary))' }}>{`Pipeline Value: R ${new Intl.NumberFormat('en-ZA').format(value)}`}</p>
-                                        </div>
-                                    );
-                                }
-                                return null;
-                            }}
-                        />
-                        <Legend />
-                        <Bar yAxisId="left" dataKey="count" name="Deal Count" fill="hsl(var(--secondary-foreground))" radius={[0, 4, 4, 0]} >
-                           <LabelList 
-                                dataKey="count" 
-                                position="right"
-                                offset={5}
-                                formatter={(value: number) => value > 0 ? value : ''}
-                                className="fill-foreground font-medium"
-                            />
-                        </Bar>
-                         <Bar yAxisId="left" dataKey="value" name="Pipeline Value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
-                            <LabelList 
-                                dataKey="value" 
-                                position="right"
-                                offset={5}
-                                formatter={(value: number) => `R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(value)}`}
-                                className="fill-foreground font-medium"
-                            />
-                        </Bar>
-                    </BarChart>
-                </ResponsiveContainer>
-            </ChartContainer>
-        </CardContent>
-    </Card>
-  );
-
   return (
     <div className="space-y-6">
         {renderCurrencyBarChart(
@@ -407,11 +319,6 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
             "Broker Closing Ratio",
             "Ratio of concluded deal value to total pipeline value (active + concluded).",
             closingRatioData
-        )}
-        {renderDealCountAndValueChart(
-            "Broker Activity (Deal Count vs Value)",
-            `Total Active Deals: ${totalActiveDeals}. In order of top closers.`,
-            dealCountAndValueData
         )}
         {renderStatusStackedBarChart(
             "Lost & On Hold Deals per Broker",
