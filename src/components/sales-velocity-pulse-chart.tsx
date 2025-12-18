@@ -94,7 +94,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
       })
       .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
     
-    return { chartData: processedChartData, companyWideVelocity };
+    return { chartData: processedChartData, companyWideVelocity: isNaN(companyWideVelocity) ? 0 : companyWideVelocity };
 
   }, [deals]);
 

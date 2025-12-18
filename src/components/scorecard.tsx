@@ -161,7 +161,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
         };
     }).sort((a,b) => b.ratio - a.ratio);
 
-    const elephantHunter = elephantHunterData[0];
+    const elephantHunter = elephantHunterData.length > 0 ? elephantHunterData[0] : null;
 
     const scores = calculatedScores.sort((a, b) => b.score - a.score);
 
@@ -172,12 +172,12 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
     
     const laziestBroker = scores.length > 0 ? scores[scores.length - 1].name : 'N/A';
     
-    const mostActive = [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0];
-    const highestClosingRatio = [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio)[0];
+    const mostActive = calculatedScores.length > 0 ? [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0] : null;
+    const highestClosingRatio = calculatedScores.length > 0 ? [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio)[0] : null;
 
     const largestDealInPipeline = deals
-        .filter(d => d.Stage !== 'Deal Concluded')
-        .reduce((max, deal) => deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max, { Est_Commission_ZAR: 0 } as Deal);
+        .filter(d => d.Stage !== 'Deal Concluded' && d.Est_Commission_ZAR > 0)
+        .reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0 } as Deal);
 
     return {
         topPerformers,
@@ -191,8 +191,8 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             ratio: highestClosingRatio ? Math.round(highestClosingRatio.closingRatio) : 0,
         },
         largestDealInPipeline: {
-            broker: largestDealInPipeline.Deal_ID ? largestDealInPipeline.Broker_Name : 'N/A',
-            value: largestDealInPipeline.Est_Commission_ZAR || 0,
+            broker: largestDealInPipeline?.Broker_Name || 'N/A',
+            value: largestDealInPipeline?.Est_Commission_ZAR || 0,
         },
         elephantHunter
     };

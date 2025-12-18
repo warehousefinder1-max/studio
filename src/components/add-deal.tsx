@@ -33,7 +33,7 @@ import { ScrollArea } from './ui/scroll-area';
 
 interface AddDealProps {
   brokers: string[];
-  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>, allBrokers: string[]) => void;
+  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => void;
 }
 
 const addDealSchema = z.object({
@@ -73,7 +73,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   const selectedBroker = watch('Broker_Name');
 
   const onSubmit = (data: AddDealFormData) => {
-    onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>, allBrokers);
+    onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>);
     reset();
     setIsOpen(false);
   };

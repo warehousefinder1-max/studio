@@ -97,7 +97,7 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
       avgCommission: totals.dealCount > 0 ? totals.totalCommission / totals.dealCount : 0,
       avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
       fill: brokerColors[brokerName]
-    }));
+    })).filter(d => isFinite(d.avgCommission) && isFinite(d.avgVelocity) && (d.avgCommission > 0 || d.avgVelocity > 0));
     
     if (aggregatedData.length === 0) {
       return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, brokerColors: {}, chartConfig: {} };
@@ -111,15 +111,15 @@ export function ConcludedScatterChart({ deals }: ConcludedScatterChartProps) {
     const xMin = xValues.length > 0 ? Math.min(...xValues) : 0;
     const yMin = yValues.length > 0 ? Math.min(...yValues) : 0;
 
-    const xMid = (xMin + xMax) / 2;
-    const yMid = (yMin + yMax) / 2;
+    const xMid = xMin + (xMax - xMin) / 2;
+    const yMid = yMin + (yMax - yMin) / 2;
     
     return {
       data: aggregatedData,
       xDomain: [0, Math.ceil(xMax * 1.1)],
       yDomain: [0, Math.ceil(yMax * 1.1)],
-      xMid,
-      yMid,
+      xMid: xMid || 50,
+      yMid: yMid || 50000,
       brokerColors,
       chartConfig,
     };
