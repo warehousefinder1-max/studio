@@ -68,7 +68,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
       
       const month = monthlyData[monthKey];
       
-      if (isConcluded && deal.velocity) {
+      if (isConcluded && deal.velocity && deal.ClosedDate) {
         month.concludedValue += deal.Est_Commission_ZAR;
         month.concludedCount += 1;
         month.totalCycle += deal.velocity;
@@ -83,8 +83,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
       }
     });
 
-    const overallAvgPipelineAge = totalPipelineCount > 0 ? totalPipelineAge / totalPipelineCount : 0;
-    const companyWideVelocity = overallAvgPipelineAge > 0 ? totalPipelineValue / overallAvgPipelineAge : 0;
+    const companyWideVelocity = totalPipelineAge > 0 ? totalPipelineValue / totalPipelineAge : 0;
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
