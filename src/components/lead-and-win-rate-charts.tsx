@@ -7,11 +7,6 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
 } from 'recharts';
 import {
   Card,
@@ -29,7 +24,6 @@ import { Label } from '@/components/ui/label';
 import type { Deal, LeadSource } from '@/lib/types';
 import { leadSources } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
-import { subYears } from 'date-fns';
 
 interface LeadAndWinRateChartsProps {
   deals: Deal[];
@@ -93,38 +87,12 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
     return config;
   }, []);
 
-  const winRateBySourceData = useMemo(() => {
-    const oneYearAgo = subYears(new Date(), 1);
-    const wonStatuses: Deal['Status'][] = ['Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa', 'Awaiting commission payment'];
-    
-    const wonDeals = filteredDeals.filter(d => {
-        const isRecent = new Date(d.Date_Created) >= oneYearAgo;
-        const isWonStatus = wonStatuses.includes(d.Status);
-        const isWonStage = d.Stage === 'Deal Concluded';
-        return isRecent && (isWonStatus || isWonStage);
-    });
-
-    const sourceCounts = wonDeals.reduce((acc, deal) => {
-      const source = deal.leadSource || 'Unknown';
-      acc[source] = (acc[source] || 0) + 1;
-      return acc;
-    }, {} as { [key: string]: number });
-
-    return Object.entries(sourceCounts).map(([name, value]) => ({
-      name,
-      value,
-    })).sort((a, b) => b.value - a.value);
-  }, [filteredDeals]);
-
-  const wonDealsTotal = useMemo(() => winRateBySourceData.reduce((sum, item) => sum + item.value, 0), [winRateBySourceData]);
-
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-3 space-y-6">
             <Card>
                 <CardHeader>
-                <CardTitle>Lead Source Distribution (All Deals)</CardTitle>
+                <CardTitle>Lead Source Distribution</CardTitle>
                 <CardDescription>
                     Showing lead sources for {selectedBrokers.length === allBrokers.length ? 'all brokers' : `${selectedBrokers.length} selected brokers`}.
                 </CardDescription>
@@ -179,64 +147,6 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                 </ChartContainer>
                 </CardContent>
             </Card>
-
-            <Card>
-                 <CardHeader>
-                    <CardTitle>Won Deals by Lead Source (Last 12 Months)</CardTitle>
-                    <CardDescription>
-                        Breakdown of where closed deals originated from for {selectedBrokers.length === allBrokers.length ? 'all brokers' : `${selectedBrokers.length} selected brokers`}.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={chartConfig} className="w-full h-[500px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                                <Pie
-                                    data={winRateBySourceData}
-                                    cx="50%"
-                                    cy="50%"
-                                    labelLine={false}
-                                    label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
-                                        if (percent === 0) return null;
-                                        const RADIAN = Math.PI / 180;
-                                        const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                                        const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                                        const y = cy + radius * Math.sin(-midAngle * RADIAN);
-    
-                                        return (
-                                            <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="font-bold">
-                                            {`${(percent * 100).toFixed(0)}%`}
-                                            </text>
-                                        );
-                                    }}
-                                    outerRadius={200}
-                                    fill="#8884d8"
-                                    dataKey="value"
-                                    nameKey="name"
-                                >
-                                {winRateBySourceData.map((entry, index) => (
-                                    <Cell key={`cell-win-rate-${index}`} fill={chartConfig[entry.name as keyof typeof chartConfig]?.color} />
-                                ))}
-                                </Pie>
-                                <Legend
-                                    layout="vertical"
-                                    align="right"
-                                    verticalAlign="middle"
-                                    iconSize={12}
-                                    iconType="circle"
-                                    formatter={(value, entry) => {
-                                        const { color } = entry;
-                                        const item = winRateBySourceData.find(d => d.name === value);
-                                        const percentage = wonDealsTotal > 0 ? ((item?.value || 0) / wonDealsTotal) * 100 : 0;
-                                        return <span style={{ color }}>{value} ({percentage.toFixed(1)}%)</span>;
-                                    }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
         </div>
 
         <Card>
@@ -252,7 +162,7 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                 </div>
             </CardHeader>
             <CardContent>
-                <ScrollArea className="h-[950px]">
+                <ScrollArea className="h-[450px]">
                     <div className="space-y-4">
                     {allBrokers.map(broker => (
                         <div key={broker} className="flex items-center justify-between">
