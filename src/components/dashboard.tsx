@@ -54,12 +54,15 @@ export function Dashboard() {
   const [selectedBroker, setSelectedBroker] = useState<string>('All Brokers');
   const [view, setView] = useState<ViewType>('cards');
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [allBrokers, setAllBrokers] = useState<string[]>(['All Brokers']);
+
 
   useEffect(() => {
     try {
       const savedDeals = localStorage.getItem('deals');
       if (savedDeals) {
-        setDeals(JSON.parse(savedDeals));
+        const parsedDeals = JSON.parse(savedDeals);
+        setDeals(parsedDeals);
       } else {
         setDeals(initialDeals);
       }
@@ -79,6 +82,8 @@ export function Dashboard() {
     if (!isLoading) {
       try {
         localStorage.setItem('deals', JSON.stringify(deals));
+        const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
+        setAllBrokers(['All Brokers', ...Array.from(brokerSet).sort()]);
       } catch (error) {
         console.error('Failed to save deals to localStorage', error);
         toast({
@@ -93,14 +98,7 @@ export function Dashboard() {
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
-      setDeals(prevDeals => {
-          const updatedDeals = mergeDeals(prevDeals, newDeals);
-          // Manually update brokers list after merging
-          const newBrokerSet = new Set(updatedDeals.map(deal => deal.Broker_Name));
-          const sortedBrokers = ['All Brokers', ...Array.from(newBrokerSet).sort()];
-          // You might need a state for brokers if it's not derived, but here we assume `brokers` memo will re-run
-          return updatedDeals;
-      });
+      setDeals(prevDeals => mergeDeals(prevDeals, newDeals));
       toast({
         title: 'Success',
         description: `${newDeals.length} deals loaded and merged successfully.`,
@@ -172,14 +170,14 @@ export function Dashboard() {
     const activeDeals = dealsWithVelocity.filter(deal => 
         deal.Stage !== 'Deal Concluded' &&
         deal.Status !== 'Invoiced' &&
-        deal.Status !== 'Awaiting payment of deposit & rent'
+        deal.Status !== 'Awaiting payment of deposit & rent' &&
+        new Date(deal.Date_Created) >= oneYearAgo
     );
-    const recentDeals = activeDeals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
 
-    if (recentDeals.length === 0) return undefined;
+    if (activeDeals.length === 0) return 0;
 
-    const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
-    return totalRecentVelocity / recentDeals.length;
+    const totalVelocity = activeDeals.reduce((sum, deal) => sum + (deal.velocity || 0), 0);
+    return totalVelocity / activeDeals.length;
   }, [dealsWithVelocity]);
 
   const filteredDeals = useMemo(() => {
@@ -303,7 +301,7 @@ export function Dashboard() {
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
               <Scorecard deals={dealsWithVelocity} companyAverageVelocity={companyAverageVelocity} />
-              <Button>
+              <Button className="bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500">
                 <Zap className="mr-2 h-4 w-4" />
                 3X Multiplier
               </Button>
