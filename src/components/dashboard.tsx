@@ -6,7 +6,7 @@ import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud } from 'lucide-react';
+import { FileQuestion, UploadCloud, Zap } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -23,6 +23,7 @@ import { Scorecard } from './scorecard';
 import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
 import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
+import { Button } from './ui/button';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 export type SortOrder = 'default' | 'date-desc' | 'date-asc' | 'value-desc' | 'value-asc';
@@ -92,7 +93,14 @@ export function Dashboard() {
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
-      setDeals(prevDeals => mergeDeals(prevDeals, newDeals));
+      setDeals(prevDeals => {
+          const updatedDeals = mergeDeals(prevDeals, newDeals);
+          // Manually update brokers list after merging
+          const newBrokerSet = new Set(updatedDeals.map(deal => deal.Broker_Name));
+          const sortedBrokers = ['All Brokers', ...Array.from(newBrokerSet).sort()];
+          // You might need a state for brokers if it's not derived, but here we assume `brokers` memo will re-run
+          return updatedDeals;
+      });
       toast({
         title: 'Success',
         description: `${newDeals.length} deals loaded and merged successfully.`,
@@ -295,6 +303,10 @@ export function Dashboard() {
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
               <Scorecard deals={dealsWithVelocity} companyAverageVelocity={companyAverageVelocity} />
+              <Button>
+                <Zap className="mr-2 h-4 w-4" />
+                3X Multiplier
+              </Button>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
