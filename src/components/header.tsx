@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, Leaf, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon } from 'lucide-react';
+import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon } from 'lucide-react';
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 
@@ -12,15 +12,34 @@ interface AppHeaderProps {
     onSetView: (view: ViewType) => void;
 }
 
+const Logo = () => (
+    <svg width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="logo-gradient-1" x1="0" y1="0" x2="100" y2="100">
+                <stop offset="0%" stopColor="#F43F5E" />
+                <stop offset="100%" stopColor="#6366F1" />
+            </linearGradient>
+            <linearGradient id="logo-gradient-2" x1="100" y1="0" x2="0" y2="100">
+                <stop offset="0%" stopColor="#3B82F6" />
+                <stop offset="100%" stopColor="#A855F7" />
+            </linearGradient>
+        </defs>
+        <path d="M10 10 L50 2 L90 10 L90 60 C90 80 50 98 50 98 C50 98 10 80 10 60 Z" stroke="url(#logo-gradient-2)" strokeWidth="4" fill="none" />
+        <path d="M30,55 C40,40 60,70 70,55" stroke="url(#logo-gradient-1)" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M35 30L80 20L65 45Z" fill="url(#logo-gradient-1)" />
+    </svg>
+);
+
+
 export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <Leaf className="h-7 w-7 text-primary" />
+            <Logo />
             <h1 className="text-xl font-bold font-headline text-foreground">
-              MintX.ai
+              Salesense.ai
             </h1>
           </div>
           <div className="flex items-center gap-2">

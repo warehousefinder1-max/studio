@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'MintX.ai',
+  title: 'Salesense.ai',
   description: 'Sales Velocity Field App',
 };
 
