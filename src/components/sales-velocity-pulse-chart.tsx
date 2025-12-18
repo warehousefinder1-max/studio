@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ChartContainer, ChartConfig } from '@/components/ui/chart';
-import { format, parseISO, startOfMonth, subYears } from 'date-fns';
+import { format, parseISO, startOfMonth } from 'date-fns';
 
 interface SalesVelocityPulseChartProps {
   deals: (Deal & { velocity?: number })[];
@@ -42,7 +42,6 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
         month: string 
     } } = {};
 
-    const oneYearAgo = subYears(new Date(), 1);
     const wonDealStatuses: (string | undefined)[] = ['Deal Concluded', 'Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa', 'Awaiting commission payment'];
 
     deals.forEach(deal => {
@@ -76,16 +75,14 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
       }
     });
 
-    const activeDealsLast12Months = deals.filter(deal => {
+    const openDeals = deals.filter(deal => {
         const isConcluded = wonDealStatuses.includes(deal.Stage) || wonDealStatuses.includes(deal.Status);
-        const dateCreated = parseISO(deal.Date_Created);
-        return !isConcluded && deal.velocity !== undefined && dateCreated >= oneYearAgo;
+        return !isConcluded && deal.velocity !== undefined;
     });
 
-    const totalPipelineValue = activeDealsLast12Months.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
-    const totalPipelineAge = activeDealsLast12Months.reduce((sum, deal) => sum + deal.velocity!, 0);
-
-    const companyWideVelocity = totalPipelineAge > 0 ? totalPipelineValue / totalPipelineAge : 0;
+    const totalOpenPipelineValue = openDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
+    const totalOpenPipelineAge = openDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
+    const companyWideVelocity = totalOpenPipelineAge > 0 ? totalOpenPipelineValue / totalOpenPipelineAge : 0;
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
