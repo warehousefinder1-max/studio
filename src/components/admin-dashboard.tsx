@@ -37,7 +37,7 @@ export function AdminDashboard() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="#">
+                <SidebarMenuButton href="/admin/developer">
                   <Cog />
                   Developer Mode
                 </SidebarMenuButton>
