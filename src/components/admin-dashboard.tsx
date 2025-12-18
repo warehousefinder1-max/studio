@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function AdminDashboard() {
@@ -24,24 +24,19 @@ export function AdminDashboard() {
       </header>
       <main className="p-4 sm:p-6 lg:p-8">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Coaching Playbook</CardTitle>
-              <CardDescription>
-                Manage the rules that trigger coaching alerts and emails.
-              </CardDescription>
-            </div>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Add New Rule
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center text-center p-12 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground">No rules created yet.</p>
-                <p className="text-sm text-muted-foreground">Click "Add New Rule" to get started.</p>
-            </div>
-          </CardContent>
+            <CardHeader>
+                <CardTitle>Settings</CardTitle>
+                <CardDescription>Manage your application settings and content.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Link href="/admin/playbook" className="flex items-center justify-between p-4 rounded-lg hover:bg-muted/50 transition-colors">
+                    <div>
+                        <h3 className="font-semibold">Coaching Playbook</h3>
+                        <p className="text-sm text-muted-foreground">Manage the rules that trigger coaching alerts and emails.</p>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </Link>
+            </CardContent>
         </Card>
       </main>
     </div>
