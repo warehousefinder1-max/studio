@@ -124,7 +124,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
     
     const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : xMid;
-    const yAverage = recentDeals.length > 0 ? totalRecentCommission / activeDeals.length : yMid;
+    const yAverage = activeDeals.length > 0 ? totalRecentCommission / activeDeals.length : yMid;
 
     return {
       data: aggregatedData.filter(d => d.totalCommission > 0 || d.avgVelocity > 0),
