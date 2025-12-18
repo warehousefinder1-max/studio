@@ -2,24 +2,66 @@
 
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarInset,
+} from '@/components/ui/sidebar';
+import { Cog, Shield, User } from 'lucide-react';
 
 export function AdminDashboard() {
   return (
-    <div className="min-h-screen bg-background">
-       <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
+    <SidebarProvider>
+      <div className="flex min-h-screen bg-background">
+        <Sidebar>
+          <SidebarHeader>
+             <h2 className="text-lg font-semibold font-headline">Deal Doctor</h2>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/admin" isActive>
+                  <Shield />
+                  Administration
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="#">
+                  <User />
+                  Account
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="#">
+                  <Cog />
+                  Developer Mode
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarContent>
+        </Sidebar>
+        <SidebarInset>
+          <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between h-16">
                 <div className="flex items-center gap-4">
-                    <Link href="/">
-                        <Button variant="outline">&larr; Back to Dashboard</Button>
-                    </Link>
+                  <Link href="/">
+                    <Button variant="outline">&larr; Back to Dashboard</Button>
+                  </Link>
                 </div>
+              </div>
             </div>
-        </div>
-      </header>
-      <main className="p-4 sm:p-6 lg:p-8">
-        
-      </main>
-    </div>
+          </header>
+          <main className="p-4 sm:p-6 lg:p-8">
+            {/* Main content for the selected admin section will go here */}
+          </main>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
   );
 }
