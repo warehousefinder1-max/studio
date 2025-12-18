@@ -22,7 +22,7 @@ import { AddDeal } from './add-deal';
 import { Scorecard } from './scorecard';
 import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
 import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
-import { LeadSourcePieChart } from './lead-source-pie-chart';
+import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 
@@ -237,7 +237,7 @@ export function Dashboard() {
           </div>
         );
       case 'leads':
-        return <LeadSourcePieChart deals={dealsWithVelocity} />;
+        return <LeadAndWinRateCharts deals={dealsWithVelocity} />;
       default:
         return null;
     }
