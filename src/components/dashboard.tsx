@@ -25,6 +25,7 @@ import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
+export type SortOrder = 'default' | 'date-desc' | 'date-asc' | 'value-desc' | 'value-asc';
 
 const initialDeals: Deal[] = [
   {
@@ -51,6 +52,7 @@ export function Dashboard() {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedBroker, setSelectedBroker] = useState<string>('All Brokers');
   const [view, setView] = useState<ViewType>('cards');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
 
   useEffect(() => {
     try {
@@ -194,11 +196,33 @@ export function Dashboard() {
   }, [dealsWithVelocity]);
 
   const filteredDeals = useMemo(() => {
-    if (selectedBroker === 'All Brokers') {
-      return dealsWithVelocity;
+    const preFilteredDeals = selectedBroker === 'All Brokers' 
+      ? dealsWithVelocity 
+      : dealsWithVelocity.filter(deal => deal.Broker_Name === selectedBroker);
+
+    const sorted = [...preFilteredDeals];
+
+    switch (sortOrder) {
+      case 'date-asc':
+        sorted.sort((a, b) => new Date(a.Date_Created).getTime() - new Date(b.Date_Created).getTime());
+        break;
+      case 'date-desc':
+        sorted.sort((a, b) => new Date(b.Date_Created).getTime() - new Date(a.Date_Created).getTime());
+        break;
+      case 'value-desc':
+        sorted.sort((a, b) => b.Est_Commission_ZAR - a.Est_Commission_ZAR);
+        break;
+      case 'value-asc':
+        sorted.sort((a, b) => a.Est_Commission_ZAR - b.Est_Commission_ZAR);
+        break;
+      case 'default':
+      default:
+        sorted.sort((a, b) => new Date(b.Date_Created).getTime() - new Date(a.Date_Created).getTime());
+        break;
     }
-    return dealsWithVelocity.filter(deal => deal.Broker_Name === selectedBroker);
-  }, [dealsWithVelocity, selectedBroker]);
+
+    return sorted;
+  }, [dealsWithVelocity, selectedBroker, sortOrder]);
 
   const pipelineValue = useMemo(() => {
     return filteredDeals
@@ -276,6 +300,18 @@ export function Dashboard() {
                       {broker}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+               <Select onValueChange={(value) => setSortOrder(value as SortOrder)} value={sortOrder}>
+                <SelectTrigger className="w-[180px] bg-card">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">Default</SelectItem>
+                  <SelectItem value="date-desc">Newest to Oldest</SelectItem>
+                  <SelectItem value="date-asc">Oldest to Newest</SelectItem>
+                  <SelectItem value="value-desc">Highest Value</SelectItem>
+                  <SelectItem value="value-asc">Lowest Value</SelectItem>
                 </SelectContent>
               </Select>
               <AddDeal brokers={brokers.filter(b => b !== 'All Brokers')} onAddDeal={handleAddDeal} />
