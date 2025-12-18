@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ChartContainer, ChartConfig } from '@/components/ui/chart';
-import { format, parseISO, startOfMonth } from 'date-fns';
+import { format, parseISO, startOfMonth, subYears } from 'date-fns';
 
 interface SalesVelocityPulseChartProps {
   deals: (Deal & { velocity?: number })[];
