@@ -42,9 +42,9 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
         month: string 
     } } = {};
 
-    let totalConcludedValue = 0;
-    let totalConcludedCount = 0;
-    let totalCycleLength = 0;
+    let totalPipelineValue = 0;
+    let totalPipelineAge = 0;
+    let totalPipelineCount = 0;
 
     const wonDealStatuses: (string | undefined)[] = ['Deal Concluded', 'Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa', 'Awaiting commission payment'];
 
@@ -72,19 +72,19 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
         month.concludedValue += deal.Est_Commission_ZAR;
         month.concludedCount += 1;
         month.totalCycle += deal.velocity;
-
-        totalConcludedValue += deal.Est_Commission_ZAR;
-        totalConcludedCount += 1;
-        totalCycleLength += deal.velocity;
       } else if (deal.velocity) { // This is an open/pipeline deal
         month.pipelineValue += deal.Est_Commission_ZAR;
         month.pipelineCount += 1;
         month.totalPipelineAge += deal.velocity;
+        
+        totalPipelineValue += deal.Est_Commission_ZAR;
+        totalPipelineAge += deal.velocity;
+        totalPipelineCount += 1;
       }
     });
 
-    const overallAvgCycleLength = totalConcludedCount > 0 ? totalCycleLength / totalConcludedCount : 0;
-    const companyWideVelocity = overallAvgCycleLength > 0 ? totalConcludedValue / overallAvgCycleLength : 0;
+    const overallAvgPipelineAge = totalPipelineCount > 0 ? totalPipelineAge / totalPipelineCount : 0;
+    const companyWideVelocity = overallAvgPipelineAge > 0 ? totalPipelineValue / overallAvgPipelineAge : 0;
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
@@ -117,7 +117,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
                 <CardDescription>Monthly velocity for pipeline vs. concluded deals.</CardDescription>
             </div>
             <div className="text-right">
-                <p className="text-sm text-muted-foreground">Avg. Concluded Velocity</p>
+                <p className="text-sm text-muted-foreground">Avg. Pipeline Velocity</p>
                 <p className="text-2xl font-bold text-primary">
                     {formatCurrency(companyWideVelocity)}
                     <span className="text-sm font-normal text-muted-foreground">/day</span>
