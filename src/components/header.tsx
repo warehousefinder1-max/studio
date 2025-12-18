@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon, PieChart } from 'lucide-react';
+import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon, PieChart, Settings } from 'lucide-react';
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 
@@ -84,6 +84,10 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
             <Button variant="default" size="sm" onClick={onExportClick}>
               <Download className="mr-2 h-4 w-4" />
               Export
+            </Button>
+            <Button variant="outline" size="icon" className="h-9 w-9">
+              <Settings className="h-4 w-4" />
+              <span className="sr-only">Settings</span>
             </Button>
           </div>
         </div>
