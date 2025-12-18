@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export function DeveloperMode() {
@@ -21,7 +23,23 @@ export function DeveloperMode() {
         </div>
       </header>
       <main className="p-4 sm:p-6 lg:p-8">
-        {/* Developer mode content will go here */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Rules Engine</CardTitle>
+              <CardDescription>
+                Define and manage the rules that trigger automated coaching.
+              </CardDescription>
+            </div>
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add New Rule
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {/* Future content for rules will go here */}
+          </CardContent>
+        </Card>
       </main>
     </div>
   );
