@@ -20,7 +20,6 @@ export function AdminDashboard() {
       <div className="flex min-h-screen bg-background">
         <Sidebar>
           <SidebarHeader>
-             <h2 className="text-lg font-semibold font-headline">Deal Doctor</h2>
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
