@@ -7,6 +7,11 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
 } from 'recharts';
 import {
   Card,
@@ -30,17 +35,14 @@ interface LeadAndWinRateChartsProps {
   deals: Deal[];
 }
 
-const leadSourceColors: Record<LeadSource, string> = {
+const leadSourceColors: Record<LeadSource | 'Unknown', string> = {
     'Incoming': 'hsl(var(--chart-1))',
     'Prospected': 'hsl(var(--chart-2))',
     'LinkedIn': 'hsl(var(--chart-3))',
     'Referral': 'hsl(var(--chart-4))',
+    'Unknown': 'hsl(var(--chart-5))',
 };
 
-const winRateColors = {
-    'Won': 'hsl(var(--status-green))',
-    'Open / Lost': 'hsl(var(--status-red))',
-};
 
 export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
   const allBrokers = useMemo(
@@ -80,41 +82,39 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
 
   const leadSourceTotal = useMemo(() => leadSourceData.reduce((sum, item) => sum + item.value, 0), [leadSourceData]);
 
-  const leadSourceChartConfig = useMemo(() => {
+  const chartConfig = useMemo(() => {
     const config: { [key: string]: { label: string; color: string } } = {};
-    leadSources.forEach(source => {
+    (leadSources as readonly string[]).concat('Unknown').forEach(source => {
         config[source] = {
             label: source,
-            color: leadSourceColors[source],
+            color: leadSourceColors[source as LeadSource | 'Unknown'],
         }
     });
-    config['Unknown'] = { label: 'Unknown', color: 'hsl(var(--chart-5))' };
     return config;
   }, []);
 
-  const winRateData = useMemo(() => {
+  const winRateBySourceData = useMemo(() => {
     const oneYearAgo = subYears(new Date(), 1);
-    const recentDeals = filteredDeals.filter(d => new Date(d.Date_Created) >= oneYearAgo);
-    
     const wonStatuses: Deal['Status'][] = ['Invoiced', 'Awaiting payment of deposit & rent', 'Paid to CRE Africa'];
+    
+    const wonDeals = filteredDeals.filter(d => 
+        new Date(d.Date_Created) >= oneYearAgo &&
+        wonStatuses.includes(d.Status)
+    );
 
-    const wonCount = recentDeals.filter(d => wonStatuses.includes(d.Status)).length;
-    const totalCount = recentDeals.length;
+    const sourceCounts = wonDeals.reduce((acc, deal) => {
+      const source = deal.leadSource || 'Unknown';
+      acc[source] = (acc[source] || 0) + 1;
+      return acc;
+    }, {} as { [key: string]: number });
 
-    if (totalCount === 0) return [];
-
-    return [
-        { name: 'Won', value: wonCount },
-        { name: 'Open / Lost', value: totalCount - wonCount }
-    ];
+    return Object.entries(sourceCounts).map(([name, value]) => ({
+      name,
+      value,
+    })).sort((a, b) => b.value - a.value);
   }, [filteredDeals]);
 
-  const winRateTotal = useMemo(() => winRateData.reduce((sum, item) => sum + item.value, 0), [winRateData]);
-
-  const winRateChartConfig = {
-      'Won': { label: 'Won', color: winRateColors['Won'] },
-      'Open / Lost': { label: 'Open / Lost', color: winRateColors['Open / Lost'] }
-  }
+  const wonDealsTotal = useMemo(() => winRateBySourceData.reduce((sum, item) => sum + item.value, 0), [winRateBySourceData]);
 
 
   return (
@@ -122,13 +122,13 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
         <div className="lg:col-span-3 space-y-6">
             <Card>
                 <CardHeader>
-                <CardTitle>Lead Source Distribution</CardTitle>
+                <CardTitle>Lead Source Distribution (All Deals)</CardTitle>
                 <CardDescription>
                     Showing lead sources for {selectedBrokers.length === allBrokers.length ? 'all brokers' : `${selectedBrokers.length} selected brokers`}.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
-                <ChartContainer config={leadSourceChartConfig} className="w-full h-[500px]">
+                <ChartContainer config={chartConfig} className="w-full h-[500px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Tooltip content={<ChartTooltipContent />} />
@@ -138,6 +138,7 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                                 cy="50%"
                                 labelLine={false}
                                 label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+                                    if (percent === 0) return null;
                                     const RADIAN = Math.PI / 180;
                                     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
                                     const x = cx + radius * Math.cos(-midAngle * RADIAN);
@@ -155,7 +156,7 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                                 nameKey="name"
                             >
                             {leadSourceData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={leadSourceChartConfig[entry.name]?.color || 'hsl(var(--chart-5))'} />
+                                <Cell key={`cell-${index}`} fill={chartConfig[entry.name]?.color || 'hsl(var(--chart-5))'} />
                             ))}
                             </Pie>
                             <Legend
@@ -179,22 +180,23 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
 
             <Card>
                  <CardHeader>
-                    <CardTitle>Win Rate (Last 12 Months)</CardTitle>
+                    <CardTitle>Won Deals by Lead Source (Last 12 Months)</CardTitle>
                     <CardDescription>
-                        Percentage of deals won for {selectedBrokers.length === allBrokers.length ? 'all brokers' : `${selectedBrokers.length} selected brokers`}.
+                        Breakdown of where closed deals originated from for {selectedBrokers.length === allBrokers.length ? 'all brokers' : `${selectedBrokers.length} selected brokers`}.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <ChartContainer config={winRateChartConfig} className="w-full h-[500px]">
+                    <ChartContainer config={chartConfig} className="w-full h-[500px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Tooltip content={<ChartTooltipContent />} />
+                                <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                 <Pie
-                                    data={winRateData}
+                                    data={winRateBySourceData}
                                     cx="50%"
                                     cy="50%"
                                     labelLine={false}
                                     label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+                                        if (percent === 0) return null;
                                         const RADIAN = Math.PI / 180;
                                         const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
                                         const x = cx + radius * Math.cos(-midAngle * RADIAN);
@@ -211,8 +213,8 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                                     dataKey="value"
                                     nameKey="name"
                                 >
-                                {winRateData.map((entry, index) => (
-                                    <Cell key={`cell-win-rate-${index}`} fill={winRateChartConfig[entry.name as keyof typeof winRateChartConfig]?.color} />
+                                {winRateBySourceData.map((entry, index) => (
+                                    <Cell key={`cell-win-rate-${index}`} fill={chartConfig[entry.name as keyof typeof chartConfig]?.color} />
                                 ))}
                                 </Pie>
                                 <Legend
@@ -223,8 +225,8 @@ export function LeadAndWinRateCharts({ deals }: LeadAndWinRateChartsProps) {
                                     iconType="circle"
                                     formatter={(value, entry) => {
                                         const { color } = entry;
-                                        const item = winRateData.find(d => d.name === value);
-                                        const percentage = winRateTotal > 0 ? ((item?.value || 0) / winRateTotal) * 100 : 0;
+                                        const item = winRateBySourceData.find(d => d.name === value);
+                                        const percentage = wonDealsTotal > 0 ? ((item?.value || 0) / wonDealsTotal) * 100 : 0;
                                         return <span style={{ color }}>{value} ({percentage.toFixed(1)}%)</span>;
                                     }}
                                 />
