@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
+import { mergeDeals, parseCsv, exportToCsv, exportContactsToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
@@ -119,10 +119,28 @@ export function Dashboard() {
         ClosedDate: null,
     };
     
-    const currentBrokers = new Set(deals.map(d => d.Broker_Name));
-    updatedBrokers.forEach(b => currentBrokers.add(b));
-    
     setDeals(currentDeals => [...currentDeals, dealWithId]);
+
+    const currentBrokers = new Set(deals.map(d => d.Broker_Name));
+    const allBrokers = new Set([...currentBrokers, ...updatedBrokers]);
+    const uniqueBrokers = Array.from(allBrokers);
+
+    // This is a bit of a hack to force a re-render with the new brokers list
+    // A more robust solution might involve a separate state for brokers
+    const tempDeals = [...deals, dealWithId];
+    const newBrokerSet = new Set(tempDeals.map(deal => deal.Broker_Name));
+    updatedBrokers.forEach(b => newBrokerSet.add(b));
+    
+    // Create a dummy deal to ensure the brokers list updates if the new deal is for a new broker
+    // This is not ideal, but works with the current structure.
+    if (uniqueBrokers.length > brokers.length) {
+       setDeals(deals => [...deals, { Deal_ID: `placeholder-${Date.now()}`, Broker_Name: newDealData.Broker_Name, Property_Client: '', Stage: '', Status: '', Est_Commission_ZAR: 0, Date_Created: '' }]);
+       setTimeout(() => {
+         setDeals(deals => deals.filter(d => !d.Deal_ID.startsWith('placeholder-')));
+       }, 50);
+    }
+    
+    setDeals(currentDeals => [...currentDeals.filter(d => !d.Deal_ID.startsWith('placeholder-')), dealWithId]);
 
     toast({
         title: 'Deal Added',
@@ -204,9 +222,9 @@ export function Dashboard() {
       case 'graph':
         return (
           <div className="space-y-8">
+            <BrokerPerformanceChart deals={deals} />
             <SalesVelocityPulseChart deals={dealsWithVelocity} />
             <BrokerStageAgingHeatmap deals={dealsWithVelocity} />
-            <BrokerPerformanceChart deals={deals} />
           </div>
         );
       case 'scatter':
