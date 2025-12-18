@@ -100,7 +100,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
       totalCommission: totals.totalCommission,
       avgVelocity: totals.dealCount > 0 ? totals.totalVelocity / totals.dealCount : 0,
       fill: brokerColors[brokerName]
-    }));
+    })).filter(d => isFinite(d.totalCommission) && isFinite(d.avgVelocity));
     
     if (aggregatedData.length === 0) {
       return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000, chartConfig: {} };
