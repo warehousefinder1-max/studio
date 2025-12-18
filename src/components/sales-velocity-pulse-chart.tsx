@@ -2,8 +2,6 @@
 import { useMemo } from 'react';
 import { Deal } from '@/lib/types';
 import {
-  Bar,
-  BarChart,
   Line,
   ComposedChart,
   CartesianGrid,
@@ -15,7 +13,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ChartContainer, ChartConfig } from '@/components/ui/chart';
-import { format, getMonth, getYear, parseISO, startOfMonth } from 'date-fns';
+import { format, parseISO, startOfMonth } from 'date-fns';
 
 interface SalesVelocityPulseChartProps {
   deals: (Deal & { velocity?: number })[];
@@ -86,7 +84,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
     <Card>
       <CardHeader>
         <CardTitle>Sales Velocity Pulse</CardTitle>
-        <CardDescription>Monthly Sales Velocity, Win Rate, and Average Cycle Length.</CardDescription>
+        <CardDescription>Monthly Win Rate and Average Cycle Length.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-[400px] w-full">
@@ -94,7 +92,7 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
             <ComposedChart data={chartData} margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
-              <YAxis yAxisId="left" tickFormatter={(value) => `R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(value as number)}`} />
+              <YAxis yAxisId="left" hide={true} />
               <YAxis yAxisId="right" orientation="right" tickFormatter={(value) => (value > 100 ? `${Math.round(value)}d` : `${Math.round(value)}%`)} />
               <Tooltip
                 content={({ active, payload, label }) => {
@@ -102,14 +100,11 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
                         return (
                         <div className="p-2 bg-background border rounded-lg shadow-sm">
                             <p className="font-bold">{label}</p>
-                            <p style={{ color: chartConfig.velocity.color }}>
-                                Velocity: R {new Intl.NumberFormat('en-ZA').format(payload[0].value as number)}
-                            </p>
                             <p style={{ color: chartConfig.winRate.color }}>
-                                Win Rate: {Math.round(payload[1].value as number)}%
+                                Win Rate: {Math.round(payload.find(p => p.dataKey === 'winRate')?.value as number || 0)}%
                             </p>
                              <p style={{ color: chartConfig.cycleLength.color }}>
-                                Avg. Cycle: {Math.round(payload[2].value as number)} days
+                                Avg. Cycle: {Math.round(payload.find(p => p.dataKey === 'cycleLength')?.value as number || 0)} days
                             </p>
                         </div>
                         );
@@ -118,7 +113,6 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
                 }}
               />
               <Legend />
-              <Bar dataKey="velocity" yAxisId="left" fill={chartConfig.velocity.color} name="Sales Velocity" />
               <Line type="monotone" dataKey="winRate" yAxisId="right" stroke={chartConfig.winRate.color} strokeWidth={2} name="Win Rate (%)" />
               <Line type="monotone" dataKey="cycleLength" yAxisId="right" stroke={chartConfig.cycleLength.color} strokeWidth={2} name="Avg. Cycle (Days)" />
             </ComposedChart>
