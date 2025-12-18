@@ -271,8 +271,8 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
                            return (
                              <div className="p-2 bg-background border rounded-lg shadow-sm">
                                <p className="font-bold">{name}</p>
-                               <p className="text-status-red">{`Lost: ${lost}`}</p>
-                               <p className="text-status-orange">{`On Hold: ${onHold}`}</p>
+                               <p style={{ color: 'hsl(var(--status-red))' }}>{`Lost: ${lost}`}</p>
+                               <p style={{ color: 'hsl(var(--status-orange))' }}>{`On Hold: ${onHold}`}</p>
                              </div>
                            );
                          }
