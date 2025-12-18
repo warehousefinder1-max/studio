@@ -52,6 +52,9 @@ export const dealNotes: DealNote[] = [
   'On hold',
 ];
 
+export const leadSources = ['Incoming', 'Prospected', 'LinkedIn', 'Referral'] as const;
+export type LeadSource = typeof leadSources[number];
+
 export interface Deal {
   Deal_ID: string;
   Broker_Name: string;
@@ -67,6 +70,7 @@ export interface Deal {
   contactName?: string;
   contactEmail?: string;
   contactNumber?: string;
+  leadSource?: LeadSource;
 }
 
 export interface DealHealth {

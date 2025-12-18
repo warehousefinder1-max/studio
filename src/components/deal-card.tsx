@@ -10,9 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { calculateHealth } from '@/lib/diagnostics';
-import { Deal, dealNotes, dealStages } from '@/lib/types';
+import { Deal, dealNotes, dealStages, leadSources, LeadSource } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign, Contact, Mail, Phone, Save } from 'lucide-react';
+import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign, Contact, Mail, Phone, Save, Users } from 'lucide-react';
 import { SuggestedOutreach } from './suggested-outreach';
 import {
   Select,
@@ -39,6 +39,7 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
   const [contactName, setContactName] = useState(deal.contactName || '');
   const [contactEmail, setContactEmail] = useState(deal.contactEmail || '');
   const [contactNumber, setContactNumber] = useState(deal.contactNumber || '');
+  const [leadSource, setLeadSource] = useState<LeadSource | undefined>(deal.leadSource);
 
   const badgeClassMap = {
     red: 'bg-status-red/10 text-status-red border-status-red/20',
@@ -71,6 +72,7 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
         contactName,
         contactEmail,
         contactNumber,
+        leadSource,
     });
     toast({ title: 'Contact info saved!' });
     setIsFlipped(false);
@@ -224,6 +226,19 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         <div className="space-y-1">
                             <Label htmlFor={`contact-number-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Phone size={14}/> Phone Number</Label>
                             <Input id={`contact-number-${deal.Deal_ID}`} type="tel" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} placeholder="e.g. +27 82 123 4567" />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor={`lead-source-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users size={14}/> Lead Source</Label>
+                             <Select onValueChange={(value) => setLeadSource(value as LeadSource)} defaultValue={leadSource}>
+                                <SelectTrigger id={`lead-source-${deal.Deal_ID}`}>
+                                    <SelectValue placeholder="Select lead source" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                {(leadSources as readonly string[]).map(source => (
+                                    <SelectItem key={source} value={source}>{source}</SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                     </CardContent>
                     <CardFooter className="bg-muted/50 p-4 rounded-b-lg mt-auto">

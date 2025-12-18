@@ -7,6 +7,7 @@ declare module 'lucide-react' {
     export const Snowflake: (props: LucideProps) => JSX.Element;
     export const Flame: (props: LucideProps) => JSX.Element;
     export const Zap: (props: LucideProps) => JSX.Element;
+    export const Users: (props: LucideProps) => JSX.Element;
 }
 
     

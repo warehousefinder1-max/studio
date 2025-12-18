@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { mergeDeals, parseCsv, exportToCsv, exportContactsToCsv } from '@/lib/csv';
+import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud, Contact } from 'lucide-react';
+import { FileQuestion, UploadCloud } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -38,7 +38,8 @@ const initialDeals: Deal[] = [
     ClosedDate: null,
     contactName: '',
     contactEmail: '',
-    contactNumber: ''
+    contactNumber: '',
+    leadSource: 'Incoming',
   }
 ];
 
@@ -334,6 +335,7 @@ export function Dashboard() {
                 <li>Status</li>
                 <li>Est_Commission_ZAR</li>
                 <li>Date_Created</li>
+                <li>leadSource</li>
               </ul>
             </div>
           </div>

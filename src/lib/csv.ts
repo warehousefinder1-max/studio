@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import type { Deal } from './types';
+import type { Deal, LeadSource } from './types';
 
 export const parseCsv = (file: File): Promise<Deal[]> => {
   return new Promise((resolve, reject) => {
@@ -12,7 +12,7 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           return reject(new Error('Error parsing CSV file. Please check the console for details.'));
         }
         
-        const requiredHeaders = ['Deal_ID', 'Broker_Name', 'Property_Client', 'Stage', 'Status', 'Est_Commission_ZAR', 'Date_Created'];
+        const requiredHeaders = ['Deal_ID', 'Broker_Name', 'Property_Client', 'Stage', 'Status', 'Est_Commission_ZAR', 'Date_Created', 'leadSource'];
         const actualHeaders = results.meta.fields || [];
         const missingHeaders = requiredHeaders.filter(h => !actualHeaders.includes(h));
 
@@ -34,6 +34,7 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           contactName: '',
           contactEmail: '',
           contactNumber: '',
+          leadSource: row.leadSource as LeadSource || 'Incoming',
         }));
         resolve(deals);
       },
@@ -62,6 +63,7 @@ export const mergeDeals = (existingDeals: Deal[], newDeals: Deal[]): Deal[] => {
         Est_Commission_ZAR: newDeal.Est_Commission_ZAR,
         Commission_Parked: newDeal.Commission_Parked ?? existingDeal.Commission_Parked,
         Date_Created: newDeal.Date_Created,
+        leadSource: newDeal.leadSource ?? existingDeal.leadSource,
       });
     } else {
       // New deal, add it to the map
@@ -85,35 +87,8 @@ export const exportToCsv = (deals: Deal[]) => {
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
-  link.setAttribute('download', `mintx-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
+  link.setAttribute('download', `salesense-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 };
-
-export const exportContactsToCsv = (deals: Deal[]) => {
-    if (deals.length === 0) {
-      alert("No contacts to export.");
-      return;
-    }
-  
-    const contacts = deals.map(deal => ({
-      Property_Client: deal.Property_Client,
-      Broker_Name: deal.Broker_Name,
-      Contact_Name: deal.contactName || '',
-      Contact_Email: deal.contactEmail || '',
-      Contact_Number: deal.contactNumber || '',
-    }));
-  
-    const csv = Papa.unparse(contacts);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `mintx-contacts-${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-};
-
-    

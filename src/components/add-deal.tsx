@@ -24,8 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PlusCircle, Check, ChevronsUpDown } from 'lucide-react';
-import { dealNotes, dealStages } from '@/lib/types';
-import type { Deal } from '@/lib/types';
+import { dealNotes, dealStages, leadSources } from '@/lib/types';
+import type { Deal, LeadSource } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from './ui/command';
 import { cn } from '@/lib/utils';
@@ -43,6 +43,7 @@ const addDealSchema = z.object({
   Status: z.string().min(1, { message: 'Deal Status is required.' }),
   Est_Commission_ZAR: z.coerce.number().min(0, { message: 'Estimated Commission must be a positive number.' }),
   Commission_Parked: z.coerce.number().min(0).optional(),
+  leadSource: z.string().min(1, { message: 'Lead Source is required.' }),
 });
 
 type AddDealFormData = z.infer<typeof addDealSchema>;
@@ -65,13 +66,14 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
       Status: '',
       Est_Commission_ZAR: 0,
       Commission_Parked: 0,
+      leadSource: '',
     }
   });
 
   const selectedBroker = watch('Broker_Name');
 
   const onSubmit = (data: AddDealFormData) => {
-    onAddDeal(data, allBrokers);
+    onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>, allBrokers);
     reset();
     setIsOpen(false);
   };
@@ -197,6 +199,20 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                 </SelectContent>
             </Select>
             {errors.Status && <p className="text-xs text-destructive">{errors.Status.message}</p>}
+          </div>
+           <div className="grid gap-2">
+            <Label htmlFor="leadSource">Lead Source</Label>
+            <Select onValueChange={(value) => setValue('leadSource', value, { shouldValidate: true })} defaultValue={watch('leadSource')}>
+                <SelectTrigger id="leadSource">
+                <SelectValue placeholder="Select a source" />
+                </SelectTrigger>
+                <SelectContent>
+                {(leadSources as readonly string[]).map(source => (
+                    <SelectItem key={source} value={source}>{source}</SelectItem>
+                ))}
+                </SelectContent>
+            </Select>
+            {errors.leadSource && <p className="text-xs text-destructive">{errors.leadSource.message}</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="Est_Commission_ZAR">Est. Commission (ZAR)</Label>
