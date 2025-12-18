@@ -21,20 +21,20 @@ import {
 } from '@/components/ui/chart';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import type { Deal } from '@/lib/types';
+import type { Deal, LeadSource } from '@/lib/types';
+import { leadSources } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
 
 interface LeadSourcePieChartProps {
   deals: Deal[];
 }
 
-const COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-];
+const leadSourceColors: Record<LeadSource, string> = {
+    'Incoming': 'hsl(var(--chart-1))',
+    'Prospected': 'hsl(var(--chart-2))',
+    'LinkedIn': 'hsl(var(--chart-3))',
+    'Referral': 'hsl(var(--chart-4))',
+};
 
 export function LeadSourcePieChart({ deals }: LeadSourcePieChartProps) {
   const allBrokers = useMemo(
@@ -74,14 +74,16 @@ export function LeadSourcePieChart({ deals }: LeadSourcePieChartProps) {
   const totalDeals = useMemo(() => chartData.reduce((sum, item) => sum + item.value, 0), [chartData]);
 
   const chartConfig = useMemo(() => {
-    return chartData.reduce((acc, item, index) => {
-        acc[item.name] = {
-            label: item.name,
-            color: COLORS[index % COLORS.length]
+    const config: { [key: string]: { label: string; color: string } } = {};
+    leadSources.forEach(source => {
+        config[source] = {
+            label: source,
+            color: leadSourceColors[source],
         }
-        return acc;
-    }, {} as any);
-  }, [chartData]);
+    });
+    config['Unknown'] = { label: 'Unknown', color: 'hsl(var(--chart-5))' };
+    return config;
+  }, []);
 
 
   return (
@@ -121,7 +123,7 @@ export function LeadSourcePieChart({ deals }: LeadSourcePieChartProps) {
                             nameKey="name"
                         >
                         {chartData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            <Cell key={`cell-${index}`} fill={chartConfig[entry.name]?.color || 'hsl(var(--chart-5))'} />
                         ))}
                         </Pie>
                         <Legend
