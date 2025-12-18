@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon } from 'lucide-react';
+import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon, PieChart } from 'lucide-react';
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 
@@ -55,6 +55,10 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
                  <Button variant={currentView === 'scatter' ? 'secondary' : 'ghost'} size="sm" onClick={() => onSetView('scatter')} className={cn("h-8 px-3", currentView === 'scatter' && "bg-background shadow-sm")}>
                     <ScatterChartIcon className="mr-2 h-4 w-4"/>
                     Scatter
+                </Button>
+                <Button variant={currentView === 'leads' ? 'secondary' : 'ghost'} size="sm" onClick={() => onSetView('leads')} className={cn("h-8 px-3", currentView === 'leads' && "bg-background shadow-sm")}>
+                    <PieChart className="mr-2 h-4 w-4"/>
+                    Lead Source
                 </Button>
             </div>
             <div className="h-6 border-l border-border/70 mx-2"></div>

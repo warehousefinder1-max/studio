@@ -22,8 +22,9 @@ import { AddDeal } from './add-deal';
 import { Scorecard } from './scorecard';
 import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
 import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
+import { LeadSourcePieChart } from './lead-source-pie-chart';
 
-export type ViewType = 'cards' | 'graph' | 'scatter';
+export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 
 const initialDeals: Deal[] = [
   {
@@ -235,6 +236,8 @@ export function Dashboard() {
             <ConcludedScatterChart deals={dealsWithVelocity} />
           </div>
         );
+      case 'leads':
+        return <LeadSourcePieChart deals={dealsWithVelocity} />;
       default:
         return null;
     }
