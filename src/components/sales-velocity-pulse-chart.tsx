@@ -82,7 +82,8 @@ export function SalesVelocityPulseChart({ deals }: SalesVelocityPulseChartProps)
 
     const totalOpenPipelineValue = openDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
     const totalOpenPipelineAge = openDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
-    const companyWideVelocity = totalOpenPipelineAge > 0 ? totalOpenPipelineValue / totalOpenPipelineAge : 0;
+    const avgOpenPipelineAge = openDeals.length > 0 ? totalOpenPipelineAge / openDeals.length : 0;
+    const companyWideVelocity = avgOpenPipelineAge > 0 ? totalOpenPipelineValue / avgOpenPipelineAge : 0;
 
     const processedChartData = Object.values(monthlyData)
       .map(month => {
