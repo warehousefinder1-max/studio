@@ -15,7 +15,7 @@ const relevantStages = dealStages.filter(s => s !== 'Deal Concluded' && s !== 'W
 
 export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps) {
   const { heatmapData, teamAverage } = useMemo(() => {
-    const stageBrokerAges: { [stage: string]: { [broker: string]: { totalDays: number; count: number; deals: string[] } } } = {};
+    const stageBrokerAges: { [stage: string]: { [broker: string]: { totalDays: number; count: number; deals: { name: string; age: number }[] } } } = {};
     const teamStageAges: { [stage: string]: { totalDays: number; count: number } } = {};
 
     deals.forEach(deal => {
@@ -30,7 +30,7 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
       if (!stageBrokerAges[stage][broker]) stageBrokerAges[stage][broker] = { totalDays: 0, count: 0, deals: [] };
       stageBrokerAges[stage][broker].totalDays += age;
       stageBrokerAges[stage][broker].count += 1;
-      stageBrokerAges[stage][broker].deals.push(deal.Property_Client);
+      stageBrokerAges[stage][broker].deals.push({ name: deal.Property_Client, age });
 
       // Team average
       if (!teamStageAges[stage]) teamStageAges[stage] = { totalDays: 0, count: 0 };
@@ -45,7 +45,7 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
 
     const brokers = Array.from(new Set(deals.map(d => d.Broker_Name))).sort();
     const heatmapData = brokers.map(broker => {
-      const brokerData: { [stage: string]: { value: number | null, deals: string[] } } = {};
+      const brokerData: { [stage: string]: { value: number | null, deals: { name: string; age: number }[] } } = {};
       relevantStages.forEach(stage => {
         const brokerStageData = stageBrokerAges[stage]?.[broker];
         brokerData[stage] = {
@@ -143,8 +143,8 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
                                                 <p className="font-semibold mb-1">Contributing Deals:</p>
                                                 <ScrollArea className="h-24">
                                                     <ul className="list-disc pl-4 text-left">
-                                                        {stageData.deals.map((dealName, i) => (
-                                                            <li key={i}>{dealName}</li>
+                                                        {stageData.deals.map((deal, i) => (
+                                                            <li key={i}>{deal.name} ({Math.round(deal.age)} days)</li>
                                                         ))}
                                                     </ul>
                                                 </ScrollArea>
