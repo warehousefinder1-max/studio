@@ -29,6 +29,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     lostAndOnHoldDealsData,
     closingRatioData,
     totalPipelineValue, 
+    brokerAveragePipeline,
     totalConcludedValue, 
     brokerAverageBilling,
     totalLostDeals,
@@ -80,6 +81,8 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       statusMap.set(deal.Broker_Name, brokerStatus);
 
     });
+    
+    const brokerAveragePipeline = brokerSet.size > 0 ? totalPipeline / brokerSet.size : 0;
 
     const closingRatioData = Array.from(brokerSet).map(broker => {
         const pipeline = pipelineMap.get(broker) || 0;
@@ -109,6 +112,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       lostAndOnHoldDealsData: formatStatusData(statusMap),
       closingRatioData,
       totalPipelineValue: totalPipeline,
+      brokerAveragePipeline,
       totalConcludedValue: totalConcluded,
       brokerAverageBilling,
       totalLostDeals: totalLost,
@@ -316,7 +320,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     <div className="space-y-6">
         {renderCurrencyBarChart(
             "Broker Pipeline Value", 
-            `Total Pipeline Value: R ${new Intl.NumberFormat('en-ZA').format(totalPipelineValue)}`,
+            `Total Pipeline Value: R ${new Intl.NumberFormat('en-ZA').format(totalPipelineValue)} | Broker Average: R ${new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(brokerAveragePipeline)}`,
             totalPipelineData
         )}
         {renderCurrencyBarChart(
