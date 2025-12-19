@@ -146,22 +146,14 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
         };
     });
 
-    const elephantHunterData = brokers.map(broker => {
-        const stats = brokerStats[broker];
-        if (stats.activeCount === 0 || stats.pipelineValue === 0) {
-            return { name: broker, ratio: 0, largestDealValue: 0 };
-        }
-        const activeDeals = stats.deals.filter(d => d.Stage !== 'Deal Concluded');
-        const largestDeal = activeDeals.reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0 } as Deal);
-        
-        return {
-            name: broker,
-            ratio: (largestDeal.Est_Commission_ZAR / stats.pipelineValue) * 100,
-            largestDealValue: largestDeal.Est_Commission_ZAR,
-        };
-    }).sort((a,b) => b.ratio - a.ratio);
+    const largestDealInPipeline = deals
+        .filter(d => d.Stage !== 'Deal Concluded' && d.Est_Commission_ZAR > 0)
+        .reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0, Broker_Name: 'N/A' } as Deal);
 
-    const elephantHunter = elephantHunterData.length > 0 ? elephantHunterData[0] : null;
+    const elephantHunter = {
+        name: largestDealInPipeline.Broker_Name,
+        value: largestDealInPipeline.Est_Commission_ZAR,
+    };
 
     const scores = calculatedScores.sort((a, b) => b.score - a.score);
 
@@ -174,10 +166,6 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
     
     const mostActive = calculatedScores.length > 0 ? [...calculatedScores].sort((a, b) => b.activeCount - a.activeCount)[0] : null;
     const highestClosingRatio = calculatedScores.length > 0 ? [...calculatedScores].sort((a, b) => b.closingRatio - a.closingRatio)[0] : null;
-
-    const largestDealInPipeline = deals
-        .filter(d => d.Stage !== 'Deal Concluded' && d.Est_Commission_ZAR > 0)
-        .reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0 } as Deal);
 
     return {
         topPerformers,
@@ -280,10 +268,10 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     icon={Target}
                     title="Elephant Hunter"
                     value={scorecardData.elephantHunter.name}
-                    description={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData.elephantHunter.largestDealValue || 0)} deal`}
+                    description={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData.elephantHunter.value || 0)} deal`}
                     backContent={
                         <p className="text-muted-foreground text-sm">
-                            This broker has the highest percentage of their pipeline value concentrated in a single deal ({Math.round(scorecardData.elephantHunter.ratio || 0)}%). This highlights a dependency on one major opportunity.
+                           This title is awarded to the broker who holds the single largest deal by value in the entire active pipeline.
                         </p>
                     }
                 />
