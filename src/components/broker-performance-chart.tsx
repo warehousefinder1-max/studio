@@ -33,6 +33,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     brokerAverageBilling,
     totalLostDeals,
     totalOnHoldDeals,
+    averageClosingRatio,
   } = useMemo(() => {
     const pipelineMap = new Map<string, number>();
     const concludedMap = new Map<string, number>();
@@ -87,6 +88,9 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         const ratio = total > 0 ? (concluded / total) * 100 : 0;
         return { name: broker, value: ratio };
     }).sort((a, b) => b.value - a.value);
+    
+    const totalClosingRatio = closingRatioData.reduce((sum, item) => sum + item.value, 0);
+    const averageClosingRatio = closingRatioData.length > 0 ? totalClosingRatio / closingRatioData.length : 0;
 
     const formatCurrencyData = (dataMap: Map<string, number>) => Array.from(dataMap.entries())
       .map(([name, value]) => ({ name, value }))
@@ -109,6 +113,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       brokerAverageBilling,
       totalLostDeals: totalLost,
       totalOnHoldDeals: totalOnHold,
+      averageClosingRatio,
     };
   }, [deals]);
 
@@ -321,7 +326,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         )}
         {renderPercentageBarChart(
             "Broker Closing Ratio",
-            "Ratio of concluded deal value to total pipeline value (active + concluded).",
+            `Ratio of concluded deal value to total pipeline value (active + concluded). Broker Average: ${Math.round(averageClosingRatio)}%`,
             closingRatioData
         )}
         {renderStatusStackedBarChart(
