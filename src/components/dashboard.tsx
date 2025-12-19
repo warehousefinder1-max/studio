@@ -32,7 +32,7 @@ const initialDeals: Deal[] = [
   {
     Deal_ID: 'DEAL-INIT-1',
     Broker_Name: 'Damien Britz',
-    Property_Client: 'Supratech',
+    Property_Client: 'New Client',
     Stage: 'Warm Lead',
     Status: 'Sourcing new premises',
     Est_Commission_ZAR: 0,
@@ -376,5 +376,3 @@ export function Dashboard() {
     </div>
   );
 }
-
-    
