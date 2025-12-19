@@ -30,6 +30,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     closingRatioData,
     totalPipelineValue, 
     totalConcludedValue, 
+    brokerAverageBilling,
     totalLostDeals,
     totalOnHoldDeals,
   } = useMemo(() => {
@@ -95,6 +96,8 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
     const formatStatusData = (dataMap: Map<string, { lost: number; onHold: number }>) => Array.from(dataMap.entries())
       .map(([name, values]) => ({ name, ...values }))
       .sort((a, b) => (b.lost + b.onHold) - (a.lost + a.onHold));
+      
+    const brokerAverageBilling = brokerSet.size > 0 ? totalConcluded / brokerSet.size : 0;
 
     return {
       totalPipelineData: formatCurrencyData(pipelineMap),
@@ -103,6 +106,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
       closingRatioData,
       totalPipelineValue: totalPipeline,
       totalConcludedValue: totalConcluded,
+      brokerAverageBilling,
       totalLostDeals: totalLost,
       totalOnHoldDeals: totalOnHold,
     };
@@ -312,7 +316,7 @@ export function BrokerPerformanceChart({ deals }: BrokerPerformanceChartProps) {
         )}
         {renderCurrencyBarChart(
             "Broker Deals Concluded (Invoiced)",
-            `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)}`,
+            `Total Concluded Value: R ${new Intl.NumberFormat('en-ZA').format(totalConcludedValue)} | Broker Average: R ${new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(brokerAverageBilling)}`,
             concludedDealsData
         )}
         {renderPercentageBarChart(
