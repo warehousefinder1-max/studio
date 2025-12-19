@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Flame, Snowflake, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 interface BrokerStageAgingHeatmapProps {
   deals: (Deal & { velocity?: number })[];
@@ -14,7 +15,7 @@ const relevantStages = dealStages.filter(s => s !== 'Deal Concluded' && s !== 'W
 
 export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps) {
   const { heatmapData, teamAverage } = useMemo(() => {
-    const stageBrokerAges: { [stage: string]: { [broker: string]: { totalDays: number; count: number } } } = {};
+    const stageBrokerAges: { [stage: string]: { [broker: string]: { totalDays: number; count: number; deals: string[] } } } = {};
     const teamStageAges: { [stage: string]: { totalDays: number; count: number } } = {};
 
     deals.forEach(deal => {
@@ -26,9 +27,10 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
 
       // Broker specific
       if (!stageBrokerAges[stage]) stageBrokerAges[stage] = {};
-      if (!stageBrokerAges[stage][broker]) stageBrokerAges[stage][broker] = { totalDays: 0, count: 0 };
+      if (!stageBrokerAges[stage][broker]) stageBrokerAges[stage][broker] = { totalDays: 0, count: 0, deals: [] };
       stageBrokerAges[stage][broker].totalDays += age;
       stageBrokerAges[stage][broker].count += 1;
+      stageBrokerAges[stage][broker].deals.push(deal.Property_Client);
 
       // Team average
       if (!teamStageAges[stage]) teamStageAges[stage] = { totalDays: 0, count: 0 };
@@ -43,10 +45,13 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
 
     const brokers = Array.from(new Set(deals.map(d => d.Broker_Name))).sort();
     const heatmapData = brokers.map(broker => {
-      const brokerData: { [stage: string]: number | null } = {};
+      const brokerData: { [stage: string]: { value: number | null, deals: string[] } } = {};
       relevantStages.forEach(stage => {
         const brokerStageData = stageBrokerAges[stage]?.[broker];
-        brokerData[stage] = brokerStageData ? brokerStageData.totalDays / brokerStageData.count : null;
+        brokerData[stage] = {
+            value: brokerStageData ? brokerStageData.totalDays / brokerStageData.count : null,
+            deals: brokerStageData ? brokerStageData.deals : []
+        };
       });
       return {
         broker,
@@ -114,7 +119,8 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
                   <tr key={broker} className="border-b hover:bg-muted/50">
                     <td className="p-2 font-medium sticky left-0 bg-card">{broker}</td>
                     {relevantStages.map(stageKey => {
-                      const value = stages[stageKey];
+                      const stageData = stages[stageKey];
+                      const value = stageData.value;
                       const avg = teamAverage[stageKey];
                       return (
                         <td key={stageKey} className="p-0.5">
@@ -127,8 +133,25 @@ export function BrokerStageAgingHeatmap({ deals }: BrokerStageAgingHeatmapProps)
                                     {value !== null ? Math.round(value) : '-'}
                                  </div>
                             </TooltipTrigger>
-                            <TooltipContent>
-                                {value !== null ? `Avg: ${Math.round(value)} days` : 'No data'}
+                            <TooltipContent className="max-w-xs">
+                                {value !== null ? (
+                                    <div>
+                                        <p className="font-bold">Avg: {Math.round(value)} days</p>
+                                        {stageData.deals.length > 0 && (
+                                            <>
+                                                <hr className="my-2" />
+                                                <p className="font-semibold mb-1">Contributing Deals:</p>
+                                                <ScrollArea className="h-24">
+                                                    <ul className="list-disc pl-4 text-left">
+                                                        {stageData.deals.map((dealName, i) => (
+                                                            <li key={i}>{dealName}</li>
+                                                        ))}
+                                                    </ul>
+                                                </ScrollArea>
+                                            </>
+                                        )}
+                                    </div>
+                                ) : 'No data'}
                             </TooltipContent>
                            </Tooltip>
                         </td>
