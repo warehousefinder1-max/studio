@@ -305,7 +305,7 @@ export function Dashboard() {
                 <Zap className="mr-2 h-4 w-4" />
                 3X Multiplier
               </Button>
-              <Button className="bg-purple-500 text-white hover:bg-purple-600 focus:ring-purple-400">
+              <Button className="bg-purple-400 text-white hover:bg-purple-500 focus:ring-purple-300">
                 <FileText className="mr-2 h-4 w-4" />
                 Reports
               </Button>
