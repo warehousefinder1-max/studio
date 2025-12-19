@@ -146,14 +146,24 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
         };
     });
 
+    const elephantHunters = brokers.map(broker => {
+        const stats = brokerStats[broker];
+        const activeDeals = stats.deals.filter(d => d.Stage !== 'Deal Concluded');
+        if (activeDeals.length === 0 || stats.pipelineValue === 0) {
+            return { name: broker, percentage: 0, value: 0 };
+        }
+        const largestDealValue = Math.max(...activeDeals.map(d => d.Est_Commission_ZAR));
+        return {
+            name: broker,
+            percentage: (largestDealValue / stats.pipelineValue) * 100,
+            value: largestDealValue
+        };
+    }).sort((a, b) => b.percentage - a.percentage);
+
+
     const largestDealInPipeline = deals
         .filter(d => d.Stage !== 'Deal Concluded' && d.Est_Commission_ZAR > 0)
         .reduce((max, deal) => (deal.Est_Commission_ZAR > max.Est_Commission_ZAR ? deal : max), { Est_Commission_ZAR: 0, Broker_Name: 'N/A' } as Deal);
-
-    const elephantHunter = {
-        name: largestDealInPipeline.Broker_Name,
-        value: largestDealInPipeline.Est_Commission_ZAR,
-    };
 
     const scores = calculatedScores.sort((a, b) => b.score - a.score);
 
@@ -182,7 +192,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
             broker: largestDealInPipeline?.Broker_Name || 'N/A',
             value: largestDealInPipeline?.Est_Commission_ZAR || 0,
         },
-        elephantHunter
+        elephantHunter: elephantHunters.length > 0 ? elephantHunters[0] : { name: 'N/A', value: 0 }
     };
     
   }, [deals, companyAverageVelocity]);
