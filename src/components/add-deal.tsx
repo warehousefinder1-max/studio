@@ -70,18 +70,10 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
     }
   });
 
-  const selectedBroker = watch('Broker_Name');
-
   const onSubmit = (data: AddDealFormData) => {
     onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>);
     reset();
     setIsOpen(false);
-  };
-
-  const handleBrokerSelect = (currentValue: string) => {
-      const brokerValue = allBrokers.find(b => b.toLowerCase() === currentValue.toLowerCase()) || '';
-      setValue("Broker_Name", currentValue === (selectedBroker || "").toLowerCase() ? "" : brokerValue, { shouldValidate: true })
-      setPopoverOpen(false)
   };
 
   const handleCreateBroker = (newBroker: string) => {
@@ -159,7 +151,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
                               key={broker}
                               value={broker}
                               onSelect={(currentValue) => {
-                                field.onChange(currentValue === field.value ? '' : currentValue);
+                                setValue("Broker_Name", currentValue === field.value ? "" : currentValue, { shouldValidate: true });
                                 setPopoverOpen(false);
                               }}
                             >
