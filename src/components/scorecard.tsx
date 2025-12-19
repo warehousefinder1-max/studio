@@ -258,7 +258,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                 description={`${scorecardData?.highestClosingRatio.ratio || 0}% ratio`}
                 backContent={
                     <p className="text-muted-foreground text-sm">
-                        This broker is the most effective at converting pipeline value into concluded deals, based on the ratio of concluded commission to total commission (concluded + pipeline).
+                        Most effective at turning pipeline value into revenue, based on the ratio of concluded vs. total commission.
                     </p>
                 }
             />
