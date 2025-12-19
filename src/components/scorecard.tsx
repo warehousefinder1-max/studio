@@ -281,7 +281,7 @@ export function Scorecard({ deals, companyAverageVelocity }: ScorecardProps) {
                     description={`R ${new Intl.NumberFormat('en-ZA', { notation: 'compact', compactDisplay: 'short' }).format(scorecardData.elephantHunter.value || 0)} deal`}
                     backContent={
                         <p className="text-muted-foreground text-sm">
-                           This title is awarded to the broker who holds the single largest deal by value in the entire active pipeline.
+                           The broker whose largest deal makes up the highest percentage of their own pipeline. This highlights reliance on a single large deal.
                         </p>
                     }
                 />
