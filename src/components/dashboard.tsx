@@ -54,8 +54,6 @@ export function Dashboard() {
   const [selectedBroker, setSelectedBroker] = useState<string>('All Brokers');
   const [view, setView] = useState<ViewType>('cards');
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
-  const [allBrokers, setAllBrokers] = useState<string[]>(['All Brokers']);
-
 
   useEffect(() => {
     try {
@@ -82,8 +80,6 @@ export function Dashboard() {
     if (!isLoading) {
       try {
         localStorage.setItem('deals', JSON.stringify(deals));
-        const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
-        setAllBrokers(['All Brokers', ...Array.from(brokerSet).sort()]);
       } catch (error) {
         console.error('Failed to save deals to localStorage', error);
         toast({
@@ -144,6 +140,7 @@ export function Dashboard() {
 
   const brokers = useMemo(() => {
     const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
+    brokerSet.add('Damien Britz'); // Ensure Damien Britz is always in the list
     return ['All Brokers', ...Array.from(brokerSet).sort()];
   }, [deals]);
 
