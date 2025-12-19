@@ -9,6 +9,8 @@ declare module 'lucide-react' {
     export const Zap: (props: LucideProps) => JSX.Element;
     export const Users: (props: LucideProps) => JSX.Element;
     export const PieChart: (props: LucideProps) => JSX.Element;
+    export const FileText: (props: LucideProps) => JSX.Element;
 }
 
+    
     

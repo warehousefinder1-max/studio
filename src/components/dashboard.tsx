@@ -6,7 +6,7 @@ import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud, Zap } from 'lucide-react';
+import { FileQuestion, UploadCloud, Zap, FileText } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -274,7 +274,7 @@ export function Dashboard() {
       <main className="flex-grow p-4 sm:p-6 lg:p-8">
         {deals.length > 0 && view === 'cards' && (
           <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-center">
-            <div className="flex gap-4 items-center">
+            <div className="flex flex-wrap gap-4 items-center">
               <Select onValueChange={setSelectedBroker} value={selectedBroker}>
                 <SelectTrigger className="w-[180px] bg-card">
                   <SelectValue placeholder="Select Broker" />
@@ -304,6 +304,10 @@ export function Dashboard() {
               <Button className="bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500">
                 <Zap className="mr-2 h-4 w-4" />
                 3X Multiplier
+              </Button>
+              <Button className="bg-purple-500 text-white hover:bg-purple-600 focus:ring-purple-400">
+                <FileText className="mr-2 h-4 w-4" />
+                Reports
               </Button>
             </div>
             <div className="text-right">
@@ -372,3 +376,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    
