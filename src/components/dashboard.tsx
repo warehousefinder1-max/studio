@@ -306,6 +306,10 @@ export function Dashboard() {
                 <FileText className="mr-2 h-4 w-4" />
                 Reports
               </Button>
+              <Button className="bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500">
+                <FileText className="mr-2 h-4 w-4" />
+                Data Hub
+              </Button>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Pipeline Value</p>
