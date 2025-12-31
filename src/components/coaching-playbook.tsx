@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 export function CoachingPlaybook() {
   return (
-    <div className="min-h-screen bg-background">
+    <>
        <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
@@ -45,6 +45,6 @@ export function CoachingPlaybook() {
           </CardContent>
         </Card>
       </main>
-    </div>
+    </>
   );
 }

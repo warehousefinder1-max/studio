@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 export function DeveloperMode() {
   return (
-    <div className="min-h-screen bg-background">
+    <>
        <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
@@ -39,9 +39,12 @@ export function DeveloperMode() {
           </CardHeader>
           <CardContent>
             {/* Future content for rules will go here */}
+             <div className="flex flex-col items-center justify-center text-center p-12 border-2 border-dashed rounded-lg">
+                <p className="text-muted-foreground">The developer mode rules engine is not yet available.</p>
+            </div>
           </CardContent>
         </Card>
       </main>
-    </div>
+    </>
   );
 }
