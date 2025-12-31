@@ -12,7 +12,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Cog, Shield, User, Settings } from 'lucide-react';
+import { Cog, Shield, User, Settings, Book } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 export function AdminDashboard() {
@@ -33,7 +33,7 @@ export function AdminDashboard() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="#">
+                <SidebarMenuButton href="/admin/account" isActive={pathname === '/admin/account'}>
                   <User />
                   Account
                 </SidebarMenuButton>
@@ -42,6 +42,12 @@ export function AdminDashboard() {
                 <SidebarMenuButton href="/admin/settings" isActive={pathname === '/admin/settings'}>
                   <Settings />
                   Settings
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton href="/admin/playbook" isActive={pathname === '/admin/playbook'}>
+                  <Book />
+                  Coaching Playbook
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -66,7 +72,8 @@ export function AdminDashboard() {
             </div>
           </header>
           <main className="p-4 sm:p-6 lg:p-8">
-            {/* Main content for the selected admin section will go here */}
+            <h1 className="text-2xl font-bold font-headline">Administration</h1>
+            <p className="text-muted-foreground mt-2">Welcome to the admin dashboard. Select an option from the sidebar to get started.</p>
           </main>
         </SidebarInset>
       </div>
