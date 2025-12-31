@@ -12,7 +12,7 @@ import {
   SidebarProvider,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Cog, Shield, User } from 'lucide-react';
+import { Cog, Shield, User, Settings } from 'lucide-react';
 
 export function AdminDashboard() {
   return (
@@ -33,6 +33,12 @@ export function AdminDashboard() {
                 <SidebarMenuButton href="#">
                   <User />
                   Account
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="#">
+                  <Settings />
+                  Settings
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
