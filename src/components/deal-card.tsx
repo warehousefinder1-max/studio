@@ -13,7 +13,6 @@ import { calculateHealth } from '@/lib/diagnostics';
 import { Deal, dealNotes, dealStages, leadSources, LeadSource } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Building, CalendarIcon, Target, User, StickyNote, CircleDollarSign, Contact, Mail, Phone, Save, Users } from 'lucide-react';
-import { SuggestedOutreach } from './suggested-outreach';
 import {
   Select,
   SelectContent,
@@ -194,7 +193,7 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         <div className="flex justify-between items-center w-full">
                             <p className="font-bold text-sm text-foreground">{health.prescription}</p>
                             <div className='flex gap-2'>
-                                {health.diagnosis === 'Ghost' && <SuggestedOutreach deal={deal} health={health} />}
+                                
                                 <Button size="sm" variant="outline" onClick={() => setIsFlipped(true)}>
                                     <Contact className="mr-2 h-4 w-4"/> Contact
                                 </Button>
