@@ -102,8 +102,8 @@ export function ScatterChart({ deals }: ScatterChartProps) {
       fill: brokerColors[brokerName]
     })).filter(d => isFinite(d.totalCommission) && isFinite(d.avgVelocity));
     
-    if (aggregatedData.length === 0) {
-      return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000, chartConfig: {} };
+    if (aggregatedData.length === 0 || activeDeals.length === 0) {
+        return { data: [], xDomain: [0, 100], yDomain: [0, 100000], xMid: 50, yMid: 50000, xAverage: 50, yAverage: 50000, chartConfig: {} };
     }
 
     const xValues = aggregatedData.map(d => d.avgVelocity).filter(v => v > 0);
@@ -121,7 +121,7 @@ export function ScatterChart({ deals }: ScatterChartProps) {
     const recentDeals = activeDeals.filter(deal => new Date(deal.Date_Created) >= oneYearAgo && deal.velocity !== undefined);
 
     const totalRecentVelocity = recentDeals.reduce((sum, deal) => sum + deal.velocity!, 0);
-    const totalRecentCommission = recentDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
+    const totalRecentCommission = activeDeals.reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0); // Use activeDeals for total commission
     
     const xAverage = recentDeals.length > 0 ? totalRecentVelocity / recentDeals.length : xMid;
     const yAverage = activeDeals.length > 0 ? totalRecentCommission / activeDeals.length : yMid;
