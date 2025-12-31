@@ -15,12 +15,26 @@ export default function AdminPage() {
                 <Button variant="outline">&larr; Back to Dashboard</Button>
               </Link>
             </div>
+            <div className="flex items-center gap-4">
+                 <Link href="/admin/account">
+                    <Button variant="ghost">Account</Button>
+                 </Link>
+                 <Link href="/admin/settings">
+                    <Button variant="ghost">Settings</Button>
+                 </Link>
+                 <Link href="/admin/playbook">
+                    <Button variant="ghost">Coaching Playbook</Button>
+                 </Link>
+                 <Link href="/admin/developer">
+                    <Button variant="ghost">Developer Mode</Button>
+                 </Link>
+            </div>
           </div>
         </div>
       </header>
       <main className="p-4 sm:p-6 lg:p-8">
         <h1 className="text-2xl font-bold font-headline">Administration</h1>
-        <p className="text-muted-foreground mt-2">Welcome to the admin dashboard. Select an option from the sidebar to get started.</p>
+        <p className="text-muted-foreground mt-2">Welcome to the admin dashboard. Select an option from the header to get started.</p>
       </main>
     </>
   );
