@@ -1,4 +1,3 @@
-
 'use client'
 
 import { Button } from '@/components/ui/button';
@@ -34,7 +33,7 @@ export default function AdminPage() {
       </header>
       <main className="p-4 sm:p-6 lg:p-8">
         <h1 className="text-2xl font-bold font-headline">Settings</h1>
-        <p className="text-muted-foreground mt-2">Welcome to the admin dashboard. Select an option from the header to get started.</p>
+        <p className="text-muted-foreground mt-2">Welcome to the settings dashboard. Select an option from the header to get started.</p>
       </main>
     </>
   );
