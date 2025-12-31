@@ -13,8 +13,11 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Cog, Shield, User, Settings } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 
 export function AdminDashboard() {
+  const pathname = usePathname();
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background">
@@ -24,7 +27,7 @@ export function AdminDashboard() {
           <SidebarContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton href="/admin" isActive>
+                <SidebarMenuButton href="/admin" isActive={pathname === '/admin'}>
                   <Shield />
                   Administration
                 </SidebarMenuButton>
@@ -36,13 +39,13 @@ export function AdminDashboard() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="#">
+                <SidebarMenuButton href="/admin/settings" isActive={pathname === '/admin/settings'}>
                   <Settings />
                   Settings
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="/admin/developer">
+                <SidebarMenuButton href="/admin/developer" isActive={pathname === '/admin/developer'}>
                   <Cog />
                   Developer Mode
                 </SidebarMenuButton>
