@@ -1,18 +1,7 @@
 
 'use client';
 
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarProvider,
-  SidebarInset,
-} from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { Cog, Shield, User, Settings, Book } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
