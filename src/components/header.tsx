@@ -86,7 +86,7 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
-            <Link href="/admin">
+            <Link href="/settings">
               <Button variant="outline" size="icon" className="h-9 w-9">
                 <Settings className="h-4 w-4" />
                 <span className="sr-only">Settings</span>
