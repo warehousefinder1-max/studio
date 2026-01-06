@@ -46,12 +46,15 @@ export default function SignupPage() {
       // Update Firebase Auth profile
       await updateProfile(user, { displayName: name });
 
+      // Determine user role
+      const userRole = email.toLowerCase() === 'craiglife@gmail.com' ? 'admin' : 'broker';
+
       // Create a user profile document in Firestore
       const userProfile = {
         email: user.email,
         displayName: name,
-        role: 'broker', // Set default role
-        isSubscribed: true, // Set default subscription status
+        role: userRole,
+        isSubscribed: true,
         createdAt: serverTimestamp(),
       };
       
