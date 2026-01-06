@@ -1,10 +1,13 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon, PieChart, Settings } from 'lucide-react';
+import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIcon, PieChart, Settings, LogOut } from 'lucide-react';
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useUser, auth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 interface AppHeaderProps {
     onUploadClick: () => void;
@@ -48,6 +51,14 @@ const Logo = () => (
 
 
 export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView }: AppHeaderProps) {
+  const { user } = useUser();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
+
   return (
     <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -86,12 +97,20 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
-            <Link href="/settings">
-              <Button variant="outline" size="icon" className="h-9 w-9">
-                <Settings className="h-4 w-4" />
-                <span className="sr-only">Settings</span>
-              </Button>
-            </Link>
+            {user && (
+              <>
+                <Link href="/settings">
+                  <Button variant="outline" size="icon" className="h-9 w-9">
+                    <Settings className="h-4 w-4" />
+                    <span className="sr-only">Settings</span>
+                  </Button>
+                </Link>
+                <Button variant="outline" size="icon" onClick={handleSignOut} className="h-9 w-9">
+                    <LogOut className="h-4 w-4" />
+                    <span className="sr-only">Sign Out</span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>
