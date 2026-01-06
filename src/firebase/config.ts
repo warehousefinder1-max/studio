@@ -1,6 +1,6 @@
 // This file is replaced with the actual config during deployment
 export const firebaseConfig = {
-  apiKey: "REPLACE_WITH_YOUR_API_KEY",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "REPLACE_WITH_YOUR_API_KEY",
   authDomain: "REPLACE_WITH_YOUR_AUTH_DOMAIN",
   projectId: "REPLACE_WITH_YOUR_PROJECT_ID",
   storageBucket: "REPLACE_WITH_YOUR_STORAGE_BUCKET",
