@@ -1,6 +1,7 @@
+
 // This file is replaced with the actual config during deployment
 export const firebaseConfig = {
-  apiKey: "AIzaSyDP4wW3Z_Sj45mBffNl4sWTm_A8t-U1iCg",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: "deal-insights-studio.firebaseapp.com",
   projectId: "deal-insights-studio",
   storageBucket: "deal-insights-studio.appspot.com",
