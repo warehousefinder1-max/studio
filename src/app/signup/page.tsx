@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -47,7 +48,8 @@ export default function SignupPage() {
       await updateProfile(user, { displayName: name });
 
       // Determine user role
-      const userRole = email.toLowerCase() === 'craiglife@gmail.com' ? 'admin' : 'broker';
+      const adminEmails = ['craiglife@gmail.com', 'clinthimself8@gmail.com'];
+      const userRole = adminEmails.includes(email.toLowerCase()) ? 'admin' : 'broker';
 
       // Create a user profile document in Firestore
       const userProfile = {
