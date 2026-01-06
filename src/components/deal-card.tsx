@@ -25,7 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 
 
 interface DealCardProps {
-  deal: Deal;
+  deal: Deal & { id?: string }; // Firestore documents will have an `id` property
   onUpdate: (dealId: string, updatedFields: Partial<Deal>) => void;
   averageVelocity?: number;
 }
@@ -34,6 +34,8 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const health = calculateHealth(deal, averageVelocity);
   const { toast } = useToast();
+
+  const dealId = (deal as any).id || deal.Deal_ID;
 
   const [contactName, setContactName] = useState(deal.contactName || '');
   const [contactEmail, setContactEmail] = useState(deal.contactEmail || '');
@@ -50,24 +52,24 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
   
   const handleDateChange = (date: Date | undefined) => {
     if (date) {
-      onUpdate(deal.Deal_ID, { ClosedDate: date.toISOString() });
+      onUpdate(dealId, { ClosedDate: date.toISOString() });
     }
   };
 
   const handleSelectChange = (name: 'Stage' | 'Status') => (value: string) => {
-    onUpdate(deal.Deal_ID, { [name]: value });
+    onUpdate(dealId, { [name]: value });
   };
   
   const handleCommissionChange = (fieldName: 'Est_Commission_ZAR' | 'Commission_Parked') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const numberValue = parseFloat(value);
     if (!isNaN(numberValue)) {
-      onUpdate(deal.Deal_ID, { [fieldName]: numberValue });
+      onUpdate(dealId, { [fieldName]: numberValue });
     }
   };
 
   const handleSaveContact = () => {
-    onUpdate(deal.Deal_ID, {
+    onUpdate(dealId, {
         contactName,
         contactEmail,
         contactNumber,
@@ -108,9 +110,9 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                     </CardHeader>
                     <CardContent className="flex-grow space-y-4">
                         <div className="space-y-1">
-                        <Label htmlFor={`deal-stage-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Deal Stage</Label>
+                        <Label htmlFor={`deal-stage-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target size={14}/> Deal Stage</Label>
                         <Select onValueChange={handleSelectChange('Stage')} defaultValue={deal.Stage}>
-                            <SelectTrigger id={`deal-stage-${deal.Deal_ID}`} className="h-9">
+                            <SelectTrigger id={`deal-stage-${dealId}`} className="h-9">
                             <SelectValue placeholder="Select stage" />
                             </SelectTrigger>
                             <SelectContent>
@@ -119,9 +121,9 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         </Select>
                         </div>
                         <div className="space-y-1">
-                        <Label htmlFor={`deal-notes-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><StickyNote size={14}/> Deal Notes</Label>
+                        <Label htmlFor={`deal-notes-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><StickyNote size={14}/> Deal Notes</Label>
                         <Select onValueChange={handleSelectChange('Status')} defaultValue={deal.Status}>
-                            <SelectTrigger id={`deal-notes-${deal.Deal_ID}`} className="h-9">
+                            <SelectTrigger id={`deal-notes-${dealId}`} className="h-9">
                             <SelectValue placeholder="Select note" />
                             </SelectTrigger>
                             <SelectContent>
@@ -130,7 +132,7 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         </Select>
                         </div>
                         <div>
-                            <Label htmlFor={`closeddate-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Closed Date</Label>
+                            <Label htmlFor={`closeddate-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarIcon size={14}/> Closed Date</Label>
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <Button
@@ -156,27 +158,27 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         <div className="text-sm text-muted-foreground pt-2 border-t">
                         <div className="space-y-2">
                             <div>
-                            <Label htmlFor={`commission-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Est. Commission</Label>
+                            <Label htmlFor={`commission-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Est. Commission</Label>
                             <div className="relative">
                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
                                 <Input
-                                    id={`commission-${deal.Deal_ID}`}
+                                    id={`commission-${dealId}`}
                                     type="number"
-                                    value={deal.Est_Commission_ZAR}
-                                    onChange={handleCommissionChange('Est_Commission_ZAR')}
+                                    defaultValue={deal.Est_Commission_ZAR}
+                                    onBlur={handleCommissionChange('Est_Commission_ZAR')}
                                     className="h-9 pl-7"
                                     />
                             </div>
                             </div>
                             <div>
-                            <Label htmlFor={`commission-parked-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Commission Parked</Label>
+                            <Label htmlFor={`commission-parked-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><CircleDollarSign size={14}/> Commission Parked</Label>
                             <div className="relative">
                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">R</span>
                                 <Input
-                                    id={`commission-parked-${deal.Deal_ID}`}
+                                    id={`commission-parked-${dealId}`}
                                     type="number"
-                                    value={deal.Commission_Parked || ''}
-                                    onChange={handleCommissionChange('Commission_Parked')}
+                                    defaultValue={deal.Commission_Parked || ''}
+                                    onBlur={handleCommissionChange('Commission_Parked')}
                                     placeholder="0"
                                     className="h-9 pl-7"
                                     />
@@ -215,21 +217,21 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                     </CardHeader>
                     <CardContent className="flex-grow space-y-4">
                         <div className="space-y-1">
-                            <Label htmlFor={`contact-name-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><User size={14}/> Contact Name</Label>
-                            <Input id={`contact-name-${deal.Deal_ID}`} value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Jane Doe"/>
+                            <Label htmlFor={`contact-name-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><User size={14}/> Contact Name</Label>
+                            <Input id={`contact-name-${dealId}`} value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Jane Doe"/>
                         </div>
                         <div className="space-y-1">
-                             <Label htmlFor={`contact-email-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Mail size={14}/> Email Address</Label>
-                            <Input id={`contact-email-${deal.Deal_ID}`} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="e.g. jane.doe@example.com" />
+                             <Label htmlFor={`contact-email-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Mail size={14}/> Email Address</Label>
+                            <Input id={`contact-email-${dealId}`} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="e.g. jane.doe@example.com" />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor={`contact-number-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Phone size={14}/> Phone Number</Label>
-                            <Input id={`contact-number-${deal.Deal_ID}`} type="tel" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} placeholder="e.g. +27 82 123 4567" />
+                            <Label htmlFor={`contact-number-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Phone size={14}/> Phone Number</Label>
+                            <Input id={`contact-number-${dealId}`} type="tel" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} placeholder="e.g. +27 82 123 4567" />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor={`lead-source-${deal.Deal_ID}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users size={14}/> Lead Source</Label>
+                            <Label htmlFor={`lead-source-${dealId}`} className="flex items-center gap-1.5 text-xs text-muted-foreground"><Users size={14}/> Lead Source</Label>
                              <Select onValueChange={(value) => setLeadSource(value as LeadSource)} defaultValue={leadSource}>
-                                <SelectTrigger id={`lead-source-${deal.Deal_ID}`}>
+                                <SelectTrigger id={`lead-source-${dealId}`}>
                                     <SelectValue placeholder="Select lead source" />
                                 </SelectTrigger>
                                 <SelectContent>

@@ -24,39 +24,25 @@ import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
 import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
 import { Button } from './ui/button';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { collection, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 export type SortOrder = 'default' | 'date-desc' | 'date-asc' | 'value-desc' | 'value-asc';
 
-const initialDeals: Deal[] = [
-  {
-    Deal_ID: 'DEAL-INIT-1',
-    Broker_Name: 'Damien Britz',
-    Property_Client: 'New Client',
-    Stage: 'Warm Lead',
-    Status: 'Sourcing new premises',
-    Est_Commission_ZAR: 0,
-    Commission_Parked: 0,
-    Date_Created: new Date().toISOString(),
-    ClosedDate: null,
-    contactName: '',
-    contactEmail: '',
-    contactNumber: '',
-    leadSource: 'Incoming',
-  }
-];
-
 export function Dashboard() {
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [showBanner, setShowBanner] = useState(true);
   
   const { user } = useUser();
   const firestore = useFirestore();
+
+  // Firestore collection hook for deals
+  const dealsCollectionRef = useMemoFirebase(() => collection(firestore, 'deals'), [firestore]);
+  const { data: deals, loading: isLoading } = useCollection<Deal>(dealsCollectionRef);
 
   const userDocRef = useMemoFirebase(
     () => (user ? doc(firestore, 'users', user.uid) : null),
@@ -78,50 +64,29 @@ export function Dashboard() {
       setSelectedBroker('All Brokers');
     }
   }, [isBroker, brokerName]);
-
-  useEffect(() => {
-    try {
-      const savedDeals = localStorage.getItem('deals');
-      if (savedDeals) {
-        const parsedDeals = JSON.parse(savedDeals);
-        setDeals(parsedDeals);
-      } else {
-        setDeals(initialDeals);
-      }
-    } catch (error) {
-      console.error('Failed to load deals from localStorage', error);
-      setDeals(initialDeals);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not load saved data from your browser.',
-      });
-    }
-    setIsLoading(false);
-  }, [toast]);
-
-  useEffect(() => {
-    if (!isLoading) {
-      try {
-        localStorage.setItem('deals', JSON.stringify(deals));
-      } catch (error) {
-        console.error('Failed to save deals to localStorage', error);
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Could not save data to your browser.',
-        });
-      }
-    }
-  }, [deals, isLoading, toast]);
-
+  
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
-      setDeals(prevDeals => mergeDeals(prevDeals, newDeals));
+      // This is a simplified merge. For a real app, you'd likely want to do this in a backend transaction.
+      const existingDealIds = new Set(deals?.map(d => d.Deal_ID));
+      const dealsToAdd = newDeals.filter(d => !existingDealIds.has(d.Deal_ID));
+      
+      for (const deal of dealsToAdd) {
+        const docRef = doc(firestore, 'deals', deal.Deal_ID);
+        setDoc(docRef, deal, { merge: true }).catch(async (serverError) => {
+          const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'create',
+            requestResourceData: deal
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
+      }
+
       toast({
         title: 'Success',
-        description: `${newDeals.length} deals loaded and merged successfully.`,
+        description: `${dealsToAdd.length} new deals added. Existing deals were not modified.`,
       });
     } catch (error: any) {
       console.error(error);
@@ -133,28 +98,42 @@ export function Dashboard() {
     }
   };
 
+
   const handleUpdateDeal = (dealId: string, updatedFields: Partial<Deal>) => {
-    setDeals(currentDeals =>
-      currentDeals.map(deal =>
-        deal.Deal_ID === dealId ? { ...deal, ...updatedFields } : deal
-      )
-    );
+    const dealDocRef = doc(firestore, 'deals', dealId);
+    setDoc(dealDocRef, updatedFields, { merge: true })
+        .catch(async (serverError) => {
+          const permissionError = new FirestorePermissionError({
+            path: dealDocRef.path,
+            operation: 'update',
+            requestResourceData: updatedFields
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
   };
   
   const handleAddDeal = (newDealData: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => {
-    const dealWithId: Deal = {
+    const dealWithTimestamp: Omit<Deal, 'Deal_ID'> = {
         ...newDealData,
-        Deal_ID: `DEAL-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
         Date_Created: new Date().toISOString(),
         ClosedDate: null,
     };
     
-    setDeals(currentDeals => [...currentDeals, dealWithId]);
-
-    toast({
-        title: 'Deal Added',
-        description: `${dealWithId.Property_Client} has been added successfully.`,
-    });
+    addDoc(collection(firestore, 'deals'), dealWithTimestamp)
+        .then(() => {
+            toast({
+                title: 'Deal Added',
+                description: `${newDealData.Property_Client} has been added successfully.`,
+            });
+        })
+        .catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: 'deals',
+                operation: 'create',
+                requestResourceData: dealWithTimestamp
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
   };
 
 
@@ -163,15 +142,16 @@ export function Dashboard() {
   };
 
   const brokers = useMemo(() => {
-    const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
+    const brokerSet = new Set(deals?.map(deal => deal.Broker_Name));
     if (brokerName) brokerSet.add(brokerName); // Ensure current broker is in the list
     return ['All Brokers', ...Array.from(brokerSet).sort()];
   }, [deals, brokerName]);
 
   const dealsWithVelocity = useMemo(() => {
+    if (!deals) return [];
     const today = new Date();
     return deals
-      .filter(deal => !deal.Deal_ID.startsWith('placeholder-')) // Filter out placeholder deals
+      .filter(deal => !deal.Deal_ID?.startsWith('placeholder-')) // Filter out placeholder deals
       .map(deal => {
         const dateCreated = new Date(deal.Date_Created);
         const dateClosed = deal.ClosedDate ? new Date(deal.ClosedDate) : today;
@@ -243,7 +223,7 @@ export function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
             {filteredDeals.map(deal => (
               <DealCard
-                key={deal.Deal_ID}
+                key={(deal as any).id || deal.Deal_ID}
                 deal={deal}
                 onUpdate={handleUpdateDeal}
                 averageVelocity={companyAverageVelocity}
@@ -254,7 +234,7 @@ export function Dashboard() {
       case 'graph':
         return (
           <div className="space-y-8">
-            <BrokerPerformanceChart deals={deals} />
+            <BrokerPerformanceChart deals={deals || []} />
             <SalesVelocityPulseChart deals={dealsWithVelocity} />
             <BrokerStageAgingHeatmap deals={dealsWithVelocity} />
           </div>
@@ -286,7 +266,7 @@ export function Dashboard() {
     <div className="flex flex-col min-h-screen bg-background">
       <AppHeader
         onUploadClick={handleTriggerUpload}
-        onExportClick={() => exportToCsv(deals)}
+        onExportClick={() => exportToCsv(deals || [])}
         currentView={view}
         onSetView={setView}
       />
@@ -303,7 +283,7 @@ export function Dashboard() {
         }}
       />
       <main className="flex-grow p-4 sm:p-6 lg:p-8">
-        {deals.length > 0 && view === 'cards' && (
+        {deals && deals.length > 0 && view === 'cards' && (
           <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-center">
             <div className="flex flex-wrap gap-4 items-center">
               {!isBroker && (
@@ -373,7 +353,7 @@ export function Dashboard() {
               </div>
             ))}
           </div>
-        ) : deals.length > 0 ? (
+        ) : deals && deals.length > 0 ? (
           renderView()
         ) : (
           <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">

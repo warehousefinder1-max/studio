@@ -41,7 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 
 interface AddDealProps {
   brokers: string[];
-  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => void;
+  onAddDeal: (data: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate' | 'id'>) => void;
 }
 
 const addDealSchema = z.object({
@@ -81,7 +81,7 @@ export function AddDeal({ brokers, onAddDeal }: AddDealProps) {
   });
 
   const onSubmit = (data: AddDealFormData) => {
-    onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>);
+    onAddDeal(data as Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate' | 'id'>);
     reset();
     setIsDealOpen(false);
   };

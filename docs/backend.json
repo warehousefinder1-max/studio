@@ -17,7 +17,10 @@
         "role": {
           "type": "string",
           "description": "The user's role, e.g., 'admin' or 'broker'.",
-          "enum": ["admin", "broker"]
+          "enum": [
+            "admin",
+            "broker"
+          ]
         },
         "createdAt": {
           "type": "string",
@@ -29,11 +32,71 @@
           "description": "Indicates if the user has an active subscription."
         }
       },
-      "required": ["email", "displayName", "role", "createdAt"]
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "createdAt"
+      ]
+    },
+    "Deal": {
+      "title": "Deal",
+      "description": "Represents a sales deal in the pipeline.",
+      "type": "object",
+      "properties": {
+        "Broker_Name": {
+          "type": "string"
+        },
+        "Property_Client": {
+          "type": "string"
+        },
+        "Stage": {
+          "type": "string"
+        },
+        "Status": {
+          "type": "string"
+        },
+        "Est_Commission_ZAR": {
+          "type": "number"
+        },
+        "Commission_Parked": {
+          "type": "number"
+        },
+        "Date_Created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ClosedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contactName": {
+          "type": "string"
+        },
+        "contactEmail": {
+          "type": "string"
+        },
+        "contactNumber": {
+          "type": "string"
+        },
+        "leadSource": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Broker_Name",
+        "Property_Client",
+        "Stage",
+        "Status",
+        "Est_Commission_ZAR",
+        "Date_Created"
+      ]
     }
   },
   "auth": {
-    "providers": ["email-password"]
+    "providers": [
+      "email-password"
+    ]
   },
   "firestore": {
     "/users/{userId}": {
@@ -41,6 +104,12 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Stores public information about a user, accessible by other users."
+    },
+    "/deals/{dealId}": {
+      "schema": {
+        "$ref": "#/entities/Deal"
+      },
+      "description": "Stores all sales deals for the application."
     }
   }
 }
