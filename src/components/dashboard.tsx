@@ -6,7 +6,7 @@ import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud, Zap, FileText } from 'lucide-react';
+import { FileQuestion, UploadCloud, Zap, FileText, X } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -53,6 +53,7 @@ export function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [showBanner, setShowBanner] = useState(true);
   
   const { user } = useUser();
   const firestore = useFirestore();
@@ -271,6 +272,15 @@ export function Dashboard() {
         return null;
     }
   }
+  
+  const BetaBanner = () => (
+    <div className="bg-gradient-to-r from-purple-600 to-pink-500 text-white text-center p-2 text-sm font-medium relative">
+        Beta Access: Professional Version Active
+        <button onClick={() => setShowBanner(false)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/20">
+            <X size={16} />
+        </button>
+    </div>
+  );
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -280,6 +290,7 @@ export function Dashboard() {
         currentView={view}
         onSetView={setView}
       />
+      {showBanner && <BetaBanner />}
       <input
         type="file"
         ref={fileInputRef}

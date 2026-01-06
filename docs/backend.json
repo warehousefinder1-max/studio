@@ -23,6 +23,10 @@
           "type": "string",
           "format": "date-time",
           "description": "The timestamp when the user profile was created."
+        },
+        "isSubscribed": {
+          "type": "boolean",
+          "description": "Indicates if the user has an active subscription."
         }
       },
       "required": ["email", "displayName", "role", "createdAt"]

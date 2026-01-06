@@ -51,6 +51,7 @@ export default function SignupPage() {
         email: user.email,
         displayName: name,
         role: 'broker', // Set default role
+        isSubscribed: true, // Set default subscription status
         createdAt: serverTimestamp(),
       };
       
