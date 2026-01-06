@@ -46,6 +46,7 @@ export default function SignupPage() {
       // Update Firebase Auth profile
       await updateProfile(user, { displayName: name });
 
+      // Create a user profile document in Firestore
       const userProfile = {
         email: user.email,
         displayName: name,
@@ -55,6 +56,7 @@ export default function SignupPage() {
       
       const userDocRef = doc(firestore, 'users', user.uid);
       
+      // Set the document, and handle potential permission errors
       setDoc(userDocRef, userProfile)
         .catch(async (serverError) => {
           const permissionError = new FirestorePermissionError({
