@@ -63,22 +63,27 @@ export function Dashboard() {
     } else {
       setSelectedBroker('All Brokers');
     }
-  }, [isBroker, brokerName]);
+  }, [isBroker, brokerName, deals]);
   
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
       // This is a simplified merge. For a real app, you'd likely want to do this in a backend transaction.
-      const existingDealIds = new Set(deals?.map(d => d.Deal_ID));
-      const dealsToAdd = newDeals.filter(d => !existingDealIds.has(d.Deal_ID));
+      const existingDealIds = new Set(deals?.map(d => d.Deal_ID) || []);
+      
+      const dealsToAdd = newDeals.filter(d => d.Deal_ID && !existingDealIds.has(d.Deal_ID));
       
       for (const deal of dealsToAdd) {
-        const docRef = doc(firestore, 'deals', deal.Deal_ID);
-        setDoc(docRef, deal, { merge: true }).catch(async (serverError) => {
+        // Use a consistent ID if possible, or let Firestore generate one
+        const docRef = deal.Deal_ID ? doc(firestore, 'deals', deal.Deal_ID) : doc(collection(firestore, 'deals'));
+        const dealData = { ...deal, id: docRef.id };
+        if(!deal.Deal_ID) dealData.Deal_ID = docRef.id;
+
+        setDoc(docRef, dealData, { merge: true }).catch(async (serverError) => {
           const permissionError = new FirestorePermissionError({
             path: docRef.path,
             operation: 'create',
-            requestResourceData: deal
+            requestResourceData: dealData
           });
           errorEmitter.emit('permission-error', permissionError);
         });
@@ -112,15 +117,15 @@ export function Dashboard() {
         });
   };
   
-  const handleAddDeal = (newDealData: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate'>) => {
-    const dealWithTimestamp: Omit<Deal, 'Deal_ID'> = {
-        ...newDealData,
-        Date_Created: new Date().toISOString(),
-        ClosedDate: null,
-    };
+  const handleAddDeal = (newDealData: Omit<Deal, 'Deal_ID' | 'Date_Created' | 'ClosedDate' | 'id'>) => {
     
-    addDoc(collection(firestore, 'deals'), dealWithTimestamp)
-        .then(() => {
+    addDoc(collection(firestore, 'deals'), {
+      ...newDealData,
+      Date_Created: serverTimestamp(),
+      ClosedDate: null,
+    })
+        .then((docRef) => {
+            setDoc(docRef, { Deal_ID: docRef.id }, { merge: true });
             toast({
                 title: 'Deal Added',
                 description: `${newDealData.Property_Client} has been added successfully.`,
@@ -130,7 +135,7 @@ export function Dashboard() {
             const permissionError = new FirestorePermissionError({
                 path: 'deals',
                 operation: 'create',
-                requestResourceData: dealWithTimestamp
+                requestResourceData: newDealData
             });
             errorEmitter.emit('permission-error', permissionError);
         });
@@ -142,7 +147,7 @@ export function Dashboard() {
   };
 
   const brokers = useMemo(() => {
-    const brokerSet = new Set(deals?.map(deal => deal.Broker_Name));
+    const brokerSet = new Set(deals?.map(deal => deal.Broker_Name).filter(Boolean));
     if (brokerName) brokerSet.add(brokerName); // Ensure current broker is in the list
     return ['All Brokers', ...Array.from(brokerSet).sort()];
   }, [deals, brokerName]);
@@ -151,9 +156,9 @@ export function Dashboard() {
     if (!deals) return [];
     const today = new Date();
     return deals
-      .filter(deal => !deal.Deal_ID?.startsWith('placeholder-')) // Filter out placeholder deals
+      .filter(deal => deal.Deal_ID && !deal.Deal_ID.startsWith('placeholder-')) // Filter out placeholder deals
       .map(deal => {
-        const dateCreated = new Date(deal.Date_Created);
+        const dateCreated = deal.Date_Created ? (deal.Date_Created as any).toDate ? (deal.Date_Created as any).toDate() : new Date(deal.Date_Created) : today;
         const dateClosed = deal.ClosedDate ? new Date(deal.ClosedDate) : today;
         const velocity = deal.Stage === 'Deal Concluded' && deal.ClosedDate 
             ? differenceInDays(dateClosed, dateCreated)
@@ -161,6 +166,7 @@ export function Dashboard() {
         
         return {
             ...deal,
+            Date_Created: dateCreated.toISOString(), // ensure it's a string
             velocity,
         };
     });
@@ -217,6 +223,61 @@ export function Dashboard() {
   }, [filteredDeals]);
 
   const renderView = () => {
+    if (isLoading) {
+       return (
+         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-card p-6 rounded-lg shadow-sm animate-pulse">
+                <div className="h-5 bg-muted rounded w-3/4 mb-4"></div>
+                <div className="h-4 bg-muted rounded w-1/2 mb-6"></div>
+                <div className="space-y-4">
+                  <div className="h-4 bg-muted rounded w-full"></div>
+                  <div className="h-4 bg-muted rounded w-5/6"></div>
+                  <div className="h-4 bg-muted rounded w-full"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+       );
+    }
+
+    if (!deals || deals.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
+            <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
+            <h2 className="text-2xl font-headline font-semibold text-foreground">
+              Upload Your First CSV
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              Get started by uploading your deal data. The app will help you
+              diagnose deal health and suggest actions.
+            </p>
+            <button
+              onClick={handleTriggerUpload}
+              className="mt-6 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+            >
+              Upload CSV
+            </button>
+            <div className="mt-8 text-left text-sm text-muted-foreground p-4 border rounded-lg bg-card">
+              <p className="font-semibold text-foreground flex items-center gap-2">
+                <FileQuestion size={16} />
+                Required CSV Headers:
+              </p>
+              <ul className="list-disc list-inside mt-2 space-y-1 font-code text-xs">
+                <li>Deal_ID</li>
+                <li>Broker_Name</li>
+                <li>Property_Client</li>
+                <li>Stage</li>
+                <li>Status</li>
+                <li>Est_Commission_ZAR</li>
+                <li>Date_Created</li>
+                <li>leadSource</li>
+              </ul>
+            </div>
+          </div>
+      )
+    }
+
     switch(view) {
       case 'cards':
         return (
@@ -234,7 +295,7 @@ export function Dashboard() {
       case 'graph':
         return (
           <div className="space-y-8">
-            <BrokerPerformanceChart deals={deals || []} />
+            <BrokerPerformanceChart deals={dealsWithVelocity} />
             <SalesVelocityPulseChart deals={dealsWithVelocity} />
             <BrokerStageAgingHeatmap deals={dealsWithVelocity} />
           </div>
@@ -283,7 +344,7 @@ export function Dashboard() {
         }}
       />
       <main className="flex-grow p-4 sm:p-6 lg:p-8">
-        {deals && deals.length > 0 && view === 'cards' && (
+        {!isLoading && deals && deals.length > 0 && view === 'cards' && (
           <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-center">
             <div className="flex flex-wrap gap-4 items-center">
               {!isBroker && (
@@ -339,57 +400,11 @@ export function Dashboard() {
           </div>
         )}
 
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <div
-                key={`skeleton-${i}`}
-                className="bg-card p-6 rounded-lg shadow-sm animate-pulse"
-              >
-                <div className="h-6 bg-muted rounded w-3/4 mb-4"></div>
-                <div className="h-4 bg-muted rounded w-1/2 mb-6"></div>
-                <div className="h-4 bg-muted rounded w-full mb-2"></div>
-                <div className="h-4 bg-muted rounded w-full"></div>
-              </div>
-            ))}
-          </div>
-        ) : deals && deals.length > 0 ? (
-          renderView()
-        ) : (
-          <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
-            <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
-            <h2 className="text-2xl font-headline font-semibold text-foreground">
-              Upload Your First CSV
-            </h2>
-            <p className="mt-2 text-muted-foreground">
-              Get started by uploading your deal data. The app will help you
-              diagnose deal health and suggest actions.
-            </p>
-            <button
-              onClick={handleTriggerUpload}
-              className="mt-6 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
-            >
-              Upload CSV
-            </button>
-            <div className="mt-8 text-left text-sm text-muted-foreground p-4 border rounded-lg bg-card">
-              <p className="font-semibold text-foreground flex items-center gap-2">
-                <FileQuestion size={16} />
-                Required CSV Headers:
-              </p>
-              <ul className="list-disc list-inside mt-2 space-y-1 font-code text-xs">
-                <li>Deal_ID</li>
-                <li>Broker_Name</li>
-                <li>Property_Client</li>
-                <li>Stage</li>
-                <li>Status</li>
-                <li>Est_Commission_ZAR</li>
-                <li>Date_Created</li>
-                <li>leadSource</li>
-              </ul>
-            </div>
-          </div>
-        )}
+        {renderView()}
+
       </main>
     </div>
   );
 }
+
+    
