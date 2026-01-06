@@ -58,6 +58,8 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
     await signOut(auth);
     router.push('/login');
   };
+  
+  const firstName = user?.displayName?.split(' ')[0];
 
   return (
     <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
@@ -99,6 +101,8 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
             </Button>
             {user && (
               <>
+                <div className="h-6 border-l border-border/70 mx-2"></div>
+                <span className="text-sm font-medium text-muted-foreground">Hi, {firstName}</span>
                 <Link href="/settings">
                   <Button variant="outline" size="icon" className="h-9 w-9">
                     <Settings className="h-4 w-4" />
