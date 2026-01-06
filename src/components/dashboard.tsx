@@ -24,6 +24,8 @@ import { SalesVelocityPulseChart } from './sales-velocity-pulse-chart';
 import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
 import { Button } from './ui/button';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 export type SortOrder = 'default' | 'date-desc' | 'date-asc' | 'value-desc' | 'value-asc';
@@ -51,9 +53,30 @@ export function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: userProfile } = useDoc(userDocRef);
+
+  const isBroker = userProfile?.role === 'broker';
+  const brokerName = user?.displayName;
+
   const [selectedBroker, setSelectedBroker] = useState<string>('All Brokers');
   const [view, setView] = useState<ViewType>('cards');
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+
+  useEffect(() => {
+    if (isBroker && brokerName) {
+      setSelectedBroker(brokerName);
+    } else {
+      setSelectedBroker('All Brokers');
+    }
+  }, [isBroker, brokerName]);
 
   useEffect(() => {
     try {
@@ -140,9 +163,9 @@ export function Dashboard() {
 
   const brokers = useMemo(() => {
     const brokerSet = new Set(deals.map(deal => deal.Broker_Name));
-    brokerSet.add('Damien Britz'); // Ensure Damien Britz is always in the list
+    if (brokerName) brokerSet.add(brokerName); // Ensure current broker is in the list
     return ['All Brokers', ...Array.from(brokerSet).sort()];
-  }, [deals]);
+  }, [deals, brokerName]);
 
   const dealsWithVelocity = useMemo(() => {
     const today = new Date();
@@ -272,18 +295,20 @@ export function Dashboard() {
         {deals.length > 0 && view === 'cards' && (
           <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-center">
             <div className="flex flex-wrap gap-4 items-center">
-              <Select onValueChange={setSelectedBroker} value={selectedBroker}>
-                <SelectTrigger className="w-[180px] bg-card">
-                  <SelectValue placeholder="Select Broker" />
-                </SelectTrigger>
-                <SelectContent>
-                  {brokers.map(broker => (
-                    <SelectItem key={broker} value={broker}>
-                      {broker}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!isBroker && (
+                  <Select onValueChange={setSelectedBroker} value={selectedBroker}>
+                    <SelectTrigger className="w-[180px] bg-card">
+                      <SelectValue placeholder="Select Broker" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {brokers.map(broker => (
+                        <SelectItem key={broker} value={broker}>
+                          {broker}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+              )}
                <Select onValueChange={(value) => setSortOrder(value as SortOrder)} value={sortOrder}>
                 <SelectTrigger className="w-[180px] bg-card">
                   <SelectValue placeholder="Sort by" />

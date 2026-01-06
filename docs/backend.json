@@ -10,13 +10,22 @@
           "format": "email",
           "description": "The user's email address."
         },
+        "displayName": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role, e.g., 'admin' or 'broker'.",
+          "enum": ["admin", "broker"]
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
           "description": "The timestamp when the user profile was created."
         }
       },
-      "required": ["email", "createdAt"]
+      "required": ["email", "displayName", "role", "createdAt"]
     }
   },
   "auth": {

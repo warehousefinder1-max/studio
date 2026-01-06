@@ -3,6 +3,7 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { firebaseConfig } from './config';
 
+// This function is extracted to be callable from the client provider
 export function initializeFirebase(): {
   firebaseApp: FirebaseApp;
   auth: Auth;
@@ -17,6 +18,9 @@ export function initializeFirebase(): {
   return { firebaseApp, auth, firestore };
 }
 
+
+// Exporting initialized services for server-side usage if needed,
+// but prefer using hooks on the client.
 export const { firebaseApp, auth, firestore } = initializeFirebase();
 
 export {

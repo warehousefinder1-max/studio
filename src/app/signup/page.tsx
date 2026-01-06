@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, firestore } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,30 +15,46 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function SignupPage() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name) {
+      setError('Full name is required.');
+      toast({
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description: 'Please enter your full name.',
+      });
+      return;
+    }
     setLoading(true);
     setError(null);
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+      
+      // Update Firebase Auth profile
+      await updateProfile(user, { displayName: name });
 
       const userProfile = {
         email: user.email,
+        displayName: name,
+        role: 'broker', // Set default role
         createdAt: serverTimestamp(),
       };
       
       const userDocRef = doc(firestore, 'users', user.uid);
       
-      // We don't await this so the UI can continue. Errors are caught and emitted.
       setDoc(userDocRef, userProfile)
         .catch(async (serverError) => {
           const permissionError = new FirestorePermissionError({
@@ -56,6 +72,7 @@ export default function SignupPage() {
       });
 
       router.push('/');
+      router.refresh();
     } catch (err: any) {
       setError(err.message);
       toast({
@@ -79,6 +96,17 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="John Doe"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
