@@ -5,9 +5,10 @@ import { Download, Upload, BarChart, LayoutGrid, ScatterChart as ScatterChartIco
 import { ViewType } from './dashboard';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { useUser, auth } from '@/firebase';
+import { useUser, auth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { doc } from "firebase/firestore";
 
 interface AppHeaderProps {
     onUploadClick: () => void;
@@ -53,6 +54,13 @@ const Logo = () => (
 export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView }: AppHeaderProps) {
   const { user } = useUser();
   const router = useRouter();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: userProfile } = useDoc(userDocRef);
 
   const handleSignOut = async () => {
     await signOut(auth);
@@ -60,6 +68,7 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
   };
   
   const firstName = user?.displayName?.split(' ')[0];
+  const isAdmin = userProfile?.role === 'admin';
 
   return (
     <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-sm border-b border-border/50">
@@ -103,12 +112,14 @@ export function AppHeader({ onUploadClick, onExportClick, currentView, onSetView
               <>
                 <div className="h-6 border-l border-border/70 mx-2"></div>
                 <span className="text-sm font-medium text-muted-foreground">Hi, {firstName}</span>
-                <Link href="/settings">
-                  <Button variant="outline" size="icon" className="h-9 w-9">
-                    <Settings className="h-4 w-4" />
-                    <span className="sr-only">Settings</span>
-                  </Button>
-                </Link>
+                {isAdmin && (
+                  <Link href="/admin">
+                    <Button variant="outline" size="icon" className="h-9 w-9">
+                      <Settings className="h-4 w-4" />
+                      <span className="sr-only">Settings</span>
+                    </Button>
+                  </Link>
+                )}
                 <Button variant="outline" size="icon" onClick={handleSignOut} className="h-9 w-9">
                     <LogOut className="h-4 w-4" />
                     <span className="sr-only">Sign Out</span>

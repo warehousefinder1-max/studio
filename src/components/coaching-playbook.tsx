@@ -13,8 +13,8 @@ export function CoachingPlaybook() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
                 <div className="flex items-center gap-4">
-                    <Link href="/settings">
-                        <Button variant="outline">&larr; Back to Settings</Button>
+                    <Link href="/admin">
+                        <Button variant="outline">&larr; Back to Admin</Button>
                     </Link>
                     <h1 className="text-xl font-bold font-headline text-foreground">
                         Coaching Playbook
