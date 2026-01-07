@@ -265,10 +265,15 @@ export function Dashboard() {
   }, [dealsWithVelocity, selectedBroker, sortOrder]);
 
   const pipelineValue = useMemo(() => {
-    return filteredDeals
+    if (!deals) return 0;
+    const dealsToConsider = selectedBroker === 'All Brokers'
+      ? deals
+      : deals.filter(deal => deal.Broker_Name === selectedBroker);
+      
+    return dealsToConsider
       .filter(deal => deal.Stage !== 'Deal Concluded')
       .reduce((sum, deal) => sum + deal.Est_Commission_ZAR, 0);
-  }, [filteredDeals]);
+  }, [deals, selectedBroker]);
 
   const renderView = () => {
     if (isLoading) {
@@ -294,16 +299,16 @@ export function Dashboard() {
         <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
             <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
             <h2 className="text-2xl font-headline font-semibold text-foreground">
-              Upload Your Deal Data
+              Import Your Deal Data
             </h2>
             <p className="mt-2 text-muted-foreground">
-              To get started, upload your deal data. This will perform a one-time import to your live Firestore database.
+              Your database is empty. To get started, upload your deal data. This will perform a one-time import to your live Firestore database.
             </p>
             <button
               onClick={handleTriggerUpload}
               className="mt-6 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
             >
-              Upload CSV
+              Upload CSV for Import
             </button>
             <div className="mt-8 text-left text-sm text-muted-foreground p-4 border rounded-lg bg-card">
               <p className="font-semibold text-foreground flex items-center gap-2">
@@ -370,26 +375,23 @@ export function Dashboard() {
     </div>
   );
 
-  const exportToCsv = (deals: Deal[]) => {
-    if (deals.length === 0) {
+  const exportToCsv = (dealsToExport: Deal[]) => {
+    if (!dealsToExport || dealsToExport.length === 0) {
       toast({ variant: 'destructive', title: 'No Data to Export' });
       return;
     }
-    // Lazy-load PapaParse for performance
-    import('papaparse').then(Papa => {
-        const csv = Papa.unparse(deals.map(d => ({
-            ...d,
-            velocity: undefined, // remove velocity from export
-        })));
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', `salesense-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    });
+    const csv = Papa.unparse(dealsToExport.map(d => ({
+        ...d,
+        velocity: undefined, // remove velocity from export
+    })));
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `salesense-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -475,3 +477,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    
