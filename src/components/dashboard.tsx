@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -69,14 +68,12 @@ export function Dashboard() {
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
-      // This is a simplified merge. For a real app, you'd likely want to do this in a backend transaction.
       const existingDealIds = new Set(deals?.map(d => d.Deal_ID) || []);
       
       const dealsToAdd = newDeals.filter(d => d.Deal_ID && !existingDealIds.has(d.Deal_ID));
       
       for (const deal of dealsToAdd) {
-        // Use a consistent ID if possible, or let Firestore generate one
-        const docRef = deal.Deal_ID ? doc(firestore, 'deals', deal.Deal_ID) : doc(collection(firestore, 'deals'));
+        const docRef = doc(firestore, 'deals', deal.Deal_ID);
         const dealData = { ...deal, id: docRef.id };
         if(!deal.Deal_ID) dealData.Deal_ID = docRef.id;
 
@@ -92,7 +89,7 @@ export function Dashboard() {
 
       toast({
         title: 'Success',
-        description: `${dealsToAdd.length} new deals added. Existing deals were not modified.`,
+        description: `${dealsToAdd.length} new deals added. Existing deals were not modified. Your data is now stored in Firestore.`,
       });
     } catch (error: any) {
       console.error(error);
@@ -106,6 +103,10 @@ export function Dashboard() {
 
 
   const handleUpdateDeal = (dealId: string, updatedFields: Partial<Deal>) => {
+    if (!dealId) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Cannot update deal without a valid ID.'});
+      return;
+    }
     const dealDocRef = doc(firestore, 'deals', dealId);
     setDoc(dealDocRef, updatedFields, { merge: true })
         .catch(async (serverError) => {
@@ -126,7 +127,7 @@ export function Dashboard() {
       ClosedDate: null,
     })
         .then((docRef) => {
-            setDoc(docRef, { Deal_ID: docRef.id }, { merge: true });
+            setDoc(docRef, { Deal_ID: docRef.id, id: docRef.id }, { merge: true });
             toast({
                 title: 'Deal Added',
                 description: `${newDealData.Property_Client} has been added successfully.`,
@@ -156,9 +157,7 @@ export function Dashboard() {
   const dealsWithVelocity = useMemo(() => {
     if (!deals) return [];
     const today = new Date();
-    return deals
-      .filter(deal => deal.Deal_ID && !deal.Deal_ID.startsWith('placeholder-')) // Filter out placeholder deals
-      .map(deal => {
+    return deals.map(deal => {
         const dateCreated = deal.Date_Created ? (deal.Date_Created as any).toDate ? (deal.Date_Created as any).toDate() : new Date(deal.Date_Created) : today;
         const dateClosed = deal.ClosedDate ? new Date(deal.ClosedDate) : today;
         const velocity = deal.Stage === 'Deal Concluded' && deal.ClosedDate 
@@ -247,11 +246,10 @@ export function Dashboard() {
         <div className="flex flex-col items-center justify-center text-center h-full max-w-md mx-auto mt-20">
             <UploadCloud className="h-16 w-16 text-muted-foreground mb-4" />
             <h2 className="text-2xl font-headline font-semibold text-foreground">
-              Upload Your First CSV
+              Upload Your Deal Data
             </h2>
             <p className="mt-2 text-muted-foreground">
-              Get started by uploading your deal data. The app will help you
-              diagnose deal health and suggest actions.
+              Get started by uploading your deal data. This will be a one-time import to Firestore.
             </p>
             <button
               onClick={handleTriggerUpload}

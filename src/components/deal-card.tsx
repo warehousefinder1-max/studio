@@ -187,7 +187,7 @@ export function DealCard({ deal, onUpdate, averageVelocity }: DealCardProps) {
                         </div>
                         <p className="flex justify-between items-center mt-2">
                             <span className="font-medium flex items-center gap-1">Date Created:</span>
-                            <span>{format(new Date(deal.Date_Created), "PPP")}</span>
+                            <span>{deal.Date_Created ? format(new Date(deal.Date_Created), "PPP") : 'N/A'}</span>
                         </p>
                         </div>
                     </CardContent>

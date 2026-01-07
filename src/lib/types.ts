@@ -56,6 +56,7 @@ export const leadSources = ['Incoming', 'Prospected', 'LinkedIn', 'Referral'] as
 export type LeadSource = typeof leadSources[number];
 
 export interface Deal {
+  id?: string; // Firestore document ID
   Deal_ID: string;
   Broker_Name: string;
   Property_Client: string;
@@ -63,10 +64,9 @@ export interface Deal {
   Status: DealNote;
   Est_Commission_ZAR: number;
   Commission_Parked?: number;
-  Date_Created: string; // ISO string date
+  Date_Created: string | { toDate: () => Date }; // ISO string or Firestore Timestamp
   ClosedDate: string | null; // ISO string date
   velocity?: number; // Days on market
-  // New contact fields
   contactName?: string;
   contactEmail?: string;
   contactNumber?: string;
