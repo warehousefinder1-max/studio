@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { parseCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
@@ -28,6 +27,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@
 import { collection, doc, setDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Papa from 'papaparse';
 
 export type ViewType = 'cards' | 'graph' | 'scatter' | 'leads';
 export type SortOrder = 'default' | 'date-desc' | 'date-asc' | 'value-desc' | 'value-asc';
@@ -65,39 +65,88 @@ export function Dashboard() {
     }
   }, [isBroker, brokerName, deals]);
   
-  const handleFileUpload = async (file: File) => {
-    try {
-      const newDeals = await parseCsv(file);
-      const batch = writeBatch(firestore);
-
-      newDeals.forEach(deal => {
-        if (deal.Deal_ID) {
-          const docRef = doc(firestore, 'deals', deal.Deal_ID);
-          batch.set(docRef, deal, { merge: true });
+  const handleFileUpload = (file: File) => {
+    Papa.parse<any>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length > 0) {
+          console.error('CSV parsing errors:', results.errors);
+          toast({
+            variant: 'destructive',
+            title: 'Upload Failed',
+            description: 'Error parsing CSV file. Please check the console for details.',
+          });
+          return;
         }
-      });
-      
-      await batch.commit();
 
-      toast({
-        title: 'Success',
-        description: `Successfully imported ${newDeals.length} deals into Firestore. Your data is now live.`,
-      });
-    } catch (error: any) {
-      console.error(error);
-      const permissionError = new FirestorePermissionError({
-          path: 'deals',
-          operation: 'create',
-          requestResourceData: 'Batch CSV import'
-      });
-      errorEmitter.emit('permission-error', permissionError);
+        const requiredHeaders = ['Deal_ID', 'Broker_Name', 'Property_Client', 'Stage', 'Status', 'Est_Commission_ZAR', 'Date_Created', 'leadSource'];
+        const actualHeaders = results.meta.fields || [];
+        const missingHeaders = requiredHeaders.filter(h => !actualHeaders.includes(h));
 
-      toast({
-        variant: 'destructive',
-        title: 'Upload Failed',
-        description: error.message || 'Could not parse or upload the CSV file.',
-      });
-    }
+        if (missingHeaders.length > 0) {
+          toast({
+            variant: 'destructive',
+            title: 'Upload Failed',
+            description: `Missing required CSV headers: ${missingHeaders.join(', ')}`,
+          });
+          return;
+        }
+        
+        const batch = writeBatch(firestore);
+        const dealsToUpload: Deal[] = results.data.map((row) => ({
+          Deal_ID: row.Deal_ID,
+          Broker_Name: row.Broker_Name,
+          Property_Client: row.Property_Client,
+          Stage: row.Stage,
+          Status: row.Status,
+          Est_Commission_ZAR: (parseFloat(String(row.Est_Commission_ZAR).replace(/,/g, '')) || 0),
+          Commission_Parked: (parseFloat(String(row.Commission_Parked).replace(/,/g, '')) || 0),
+          Date_Created: new Date(row.Date_Created).toISOString(),
+          ClosedDate: row.ClosedDate ? new Date(row.ClosedDate).toISOString() : null,
+          contactName: row.contactName || '',
+          contactEmail: row.contactEmail || '',
+          contactNumber: row.contactNumber || '',
+          leadSource: row.leadSource || 'Incoming',
+        }));
+
+        dealsToUpload.forEach(deal => {
+            if (deal.Deal_ID) {
+                const docRef = doc(firestore, 'deals', deal.Deal_ID);
+                batch.set(docRef, deal, { merge: true });
+            }
+        });
+
+        try {
+            await batch.commit();
+            toast({
+                title: 'Success',
+                description: `Successfully imported ${dealsToUpload.length} deals. Your data is now live in Firestore.`,
+            });
+        } catch (error: any) {
+            console.error('Firestore batch commit error:', error);
+            const permissionError = new FirestorePermissionError({
+                path: 'deals',
+                operation: 'create',
+                requestResourceData: 'Batch CSV import'
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            toast({
+                variant: 'destructive',
+                title: 'Upload Failed',
+                description: error.message || 'Could not save the data to Firestore.',
+            });
+        }
+      },
+      error: (error: any) => {
+        console.error('CSV parsing error:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Upload Failed',
+          description: error.message || 'Could not parse the CSV file.',
+        });
+      },
+    });
   };
 
 
