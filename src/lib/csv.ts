@@ -29,11 +29,10 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
           Est_Commission_ZAR: (parseFloat(String(row.Est_Commission_ZAR).replace(/,/g, '')) || 0),
           Commission_Parked: (parseFloat(String(row.Commission_Parked).replace(/,/g, '')) || 0),
           Date_Created: new Date(row.Date_Created).toISOString(),
-          // Default enrichment fields
-          ClosedDate: null,
-          contactName: '',
-          contactEmail: '',
-          contactNumber: '',
+          ClosedDate: row.ClosedDate ? new Date(row.ClosedDate).toISOString() : null,
+          contactName: row.contactName || '',
+          contactEmail: row.contactEmail || '',
+          contactNumber: row.contactNumber || '',
           leadSource: row.leadSource as LeadSource || 'Incoming',
         }));
         resolve(deals);
@@ -43,52 +42,4 @@ export const parseCsv = (file: File): Promise<Deal[]> => {
       },
     });
   });
-};
-
-export const mergeDeals = (existingDeals: Deal[], newDeals: Deal[]): Deal[] => {
-  const dealMap = new Map<string, Deal>(existingDeals.map((deal) => [deal.Deal_ID, deal]));
-
-  newDeals.forEach((newDeal) => {
-    if (!newDeal.Deal_ID) return; // Skip rows without a Deal_ID
-    
-    const existingDeal = dealMap.get(newDeal.Deal_ID);
-    if (existingDeal) {
-      // Rule: If Deal_ID matches, update fields from CSV, but keep manual entries.
-      dealMap.set(newDeal.Deal_ID, {
-        ...existingDeal, // Keeps ClosedDate, manual Commission_Parked, and contact details
-        Broker_Name: newDeal.Broker_Name,
-        Property_Client: newDeal.Property_Client,
-        Stage: newDeal.Stage,
-        Status: newDeal.Status,
-        Est_Commission_ZAR: newDeal.Est_Commission_ZAR,
-        Commission_Parked: newDeal.Commission_Parked ?? existingDeal.Commission_Parked,
-        Date_Created: newDeal.Date_Created,
-        leadSource: newDeal.leadSource ?? existingDeal.leadSource,
-      });
-    } else {
-      // New deal, add it to the map
-      dealMap.set(newDeal.Deal_ID, newDeal);
-    }
-  });
-
-  return Array.from(dealMap.values()).sort((a, b) => new Date(b.Date_Created).getTime() - new Date(a.Date_Created).getTime());
-};
-
-export const exportToCsv = (deals: Deal[]) => {
-  if (deals.length === 0) {
-    alert("No data to export.");
-    return;
-  }
-  const csv = Papa.unparse(deals.map(d => ({
-      ...d,
-      velocity: undefined, // remove velocity from export
-  })));
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  link.setAttribute('href', url);
-  link.setAttribute('download', `salesense-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
 };

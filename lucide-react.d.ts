@@ -11,6 +11,7 @@ declare module 'lucide-react' {
     export const PieChart: (props: LucideProps) => JSX.Element;
     export const FileText: (props: LucideProps) => JSX.Element;
     export const Book: (props: LucideProps) => JSX.Element;
+    export const Settings: (props: LucideProps) => JSX.Element;
 }
 
     

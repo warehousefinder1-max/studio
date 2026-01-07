@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import type { Deal } from '@/lib/types';
-import { mergeDeals, parseCsv, exportToCsv } from '@/lib/csv';
+import { parseCsv } from '@/lib/csv';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from './header';
 import { DealCard } from './deal-card';
-import { FileQuestion, UploadCloud, Zap, FileText, X } from 'lucide-react';
+import { FileQuestion, UploadCloud, Zap, FileText, X, Book } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -25,7 +25,7 @@ import { BrokerStageAgingHeatmap } from './broker-stage-aging-heatmap';
 import { LeadAndWinRateCharts } from './lead-and-win-rate-charts';
 import { Button } from './ui/button';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { collection, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -68,35 +68,34 @@ export function Dashboard() {
   const handleFileUpload = async (file: File) => {
     try {
       const newDeals = await parseCsv(file);
-      const existingDealIds = new Set(deals?.map(d => d.Deal_ID) || []);
-      
-      const dealsToAdd = newDeals.filter(d => d.Deal_ID && !existingDealIds.has(d.Deal_ID));
-      
-      for (const deal of dealsToAdd) {
-        const docRef = doc(firestore, 'deals', deal.Deal_ID);
-        const dealData = { ...deal, id: docRef.id };
-        if(!deal.Deal_ID) dealData.Deal_ID = docRef.id;
+      const batch = writeBatch(firestore);
 
-        setDoc(docRef, dealData, { merge: true }).catch(async (serverError) => {
-          const permissionError = new FirestorePermissionError({
-            path: docRef.path,
-            operation: 'create',
-            requestResourceData: dealData
-          });
-          errorEmitter.emit('permission-error', permissionError);
-        });
-      }
+      newDeals.forEach(deal => {
+        if (deal.Deal_ID) {
+          const docRef = doc(firestore, 'deals', deal.Deal_ID);
+          batch.set(docRef, deal, { merge: true });
+        }
+      });
+      
+      await batch.commit();
 
       toast({
         title: 'Success',
-        description: `${dealsToAdd.length} new deals added. Existing deals were not modified. Your data is now stored in Firestore.`,
+        description: `Successfully imported ${newDeals.length} deals into Firestore. Your data is now live.`,
       });
     } catch (error: any) {
       console.error(error);
+      const permissionError = new FirestorePermissionError({
+          path: 'deals',
+          operation: 'create',
+          requestResourceData: 'Batch CSV import'
+      });
+      errorEmitter.emit('permission-error', permissionError);
+
       toast({
         variant: 'destructive',
         title: 'Upload Failed',
-        description: error.message || 'Could not parse the CSV file.',
+        description: error.message || 'Could not parse or upload the CSV file.',
       });
     }
   };
@@ -249,7 +248,7 @@ export function Dashboard() {
               Upload Your Deal Data
             </h2>
             <p className="mt-2 text-muted-foreground">
-              Get started by uploading your deal data. This will be a one-time import to Firestore.
+              To get started, upload your deal data. This will perform a one-time import to your live Firestore database.
             </p>
             <button
               onClick={handleTriggerUpload}
@@ -322,6 +321,28 @@ export function Dashboard() {
     </div>
   );
 
+  const exportToCsv = (deals: Deal[]) => {
+    if (deals.length === 0) {
+      toast({ variant: 'destructive', title: 'No Data to Export' });
+      return;
+    }
+    // Lazy-load PapaParse for performance
+    import('papaparse').then(Papa => {
+        const csv = Papa.unparse(deals.map(d => ({
+            ...d,
+            velocity: undefined, // remove velocity from export
+        })));
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `salesense-ai-report-${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    });
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <AppHeader
@@ -383,7 +404,7 @@ export function Dashboard() {
                 Reports
               </Button>
               <Button className="bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500">
-                <FileText className="mr-2 h-4 w-4" />
+                <Book className="mr-2 h-4 w-4" />
                 Data Hub
               </Button>
             </div>
